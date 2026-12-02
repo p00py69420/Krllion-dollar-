@@ -1,0 +1,6 @@
+shots/
+kit/out/
+kit/node_modules/
+node_modules/
+*.zip
+.DS_Store

@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<!--
+  Hairt message page: keepsake.
+  Three placeholders below, each written as double-braced NAME, are filled per order by build.mjs (see README.md):
+    LANG        en | mn
+    PAGE_TITLE  browser tab title, e.g. "For Saraa"
+    ORDER_JSON  the order: public fields plus either "content" (no PIN) or "sealed" (PIN, AES-GCM ciphertext)
+-->
+<html lang="{{LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>{{PAGE_TITLE}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500&family=Cormorant+Garamond:ital,wght@0,600;1,500&display=swap">
+<style>html,body{margin:0;height:100%;background:#F3E1E4}#hairt{height:100%}noscript{display:block;padding:24px;font:16px system-ui}</style>
+</head>
+<body>
+<div id="hairt"></div>
+<noscript>This message needs JavaScript to open. / Энэ зурвасыг нээхэд JavaScript хэрэгтэй.</noscript>
+<script type="application/json" id="hairt-order">{{ORDER_JSON}}</script>
+<script>
+/* Hairt core: shared by every message page and the storefront previews.
+   Gates (countdown, PIN), decryption, voice player, sheets, text helpers. */
+(() => {
+const H = window.HAIRT = window.HAIRT || { T: {} };
+const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+H.RM = RM;
+
+H.I = {
+  en: { tap: 'Tap to open', opensIn: 'Opens in', d: 'days', h: 'hours', m: 'minutes', s: 'seconds',
+    opensOn: 'Opens on', skip: 'Skip the wait (example only)', pinTitle: 'This page is locked',
+    pinHelp: 'Enter the PIN printed on your card.', pinLabel: 'PIN', open: 'Open',
+    wrong: "That PIN doesn't match. Check the card it came with.", checking: 'Opening…',
+    close: 'Close', play: 'Play voice note', pause: 'Pause voice note', example: 'Example page with sample content',
+    demoPin: 'Example PIN: ', from: 'from', tapStar: 'Tap a star to open a memory', openWhen: 'Open when…',
+    view: 'View photo', photo: 'Photo' },
+  mn: { tap: 'Нээхийн тулд дарна уу', opensIn: 'Нээгдэх хүртэл', d: 'өдөр', h: 'цаг', m: 'минут', s: 'секунд',
+    opensOn: 'Нээгдэх өдөр', skip: 'Хүлээлгүй үзэх (зөвхөн жишээнд)', pinTitle: 'Энэ хуудас түгжээтэй',
+    pinHelp: 'Картан дээрх ПИН кодыг оруулна уу.', pinLabel: 'ПИН код', open: 'Нээх',
+    wrong: 'ПИН код таарахгүй байна. Хамт ирсэн картаа шалгана уу.', checking: 'Нээж байна…',
+    close: 'Хаах', play: 'Дуут зурвас сонсох', pause: 'Түр зогсоох', example: 'Жишээ агуулгатай хуудас',
+    demoPin: 'Жишээ ПИН: ', from: '', tapStar: 'Дурсамжаа нээхийн тулд одыг дарна уу', openWhen: 'Нээх үе…',
+    view: 'Зургийг томоор харах', photo: 'Зураг' }
+};
+
+/* Escape any text before it joins markup. Prefer textContent where possible. */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+H.esc = esc;
+/* Paragraphs: blank line = new paragraph, single newline = line break. */
+H.paras = (text, cls = '') => String(text || '').trim().split(/\n\s*\n/).map(p =>
+  `<p${cls ? ` class="${cls}"` : ''}>${esc(p).replace(/\n/g, '<br>')}</p>`).join('');
+H.initial = name => (String(name || '').trim()[0] || '♥').toUpperCase();
+
+/* Opening date: midnight local time on the given YYYY-MM-DD. */
+H.openTime = iso => { if (!iso) return 0; const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
+H.fmtDate = (iso, lang) => { const [y, m, d] = String(iso).split('-').map(Number); if (!y) return iso;
+  return lang === 'mn' ? `${y} оны ${m}-р сарын ${d}` : `${d} ${['January','February','March','April','May','June','July','August','September','October','November','December'][m - 1]} ${y}`; };
+
+const b64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+
+/* Decrypt a sealed bundle: PBKDF2(SHA-256, 200k) -> AES-GCM-256.
+   Plaintext = [4-byte JSON length][JSON][binary blobs]; "blob:N" strings become object URLs. */
+H.unseal = async (pin, s) => {
+  const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(s.salt), iterations: s.iter, hash: 'SHA-256' },
+    km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  const pt = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(s.iv) }, key, b64(s.ct)));
+  const n = new DataView(pt.buffer).getUint32(0);
+  const j = JSON.parse(new TextDecoder().decode(pt.subarray(4, 4 + n)));
+  const base = 4 + n, urls = j.blobs.map(b => URL.createObjectURL(new Blob([pt.subarray(base + b.o, base + b.o + b.l)], { type: b.t })));
+  const fix = v => typeof v === 'string' && /^blob:\d+$/.test(v) ? urls[+v.slice(5)] : Array.isArray(v) ? v.map(fix) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fix(x)])) : v;
+  return fix(j.content);
+};
+
+/* Sheet: modal panel inside the shadow root; Escape or Close returns focus. */
+H.sheet = (app, html, cls = '', t) => {
+  const root = app.getRootNode(), opener = root.activeElement;
+  const w = document.createElement('div');
+  w.className = 'sheet ' + cls;
+  w.innerHTML = `<div class="sheet-back"></div><div class="sheet-panel" role="dialog" aria-modal="true"><button class="sheet-x" type="button">${esc(t.close)}</button><div class="sheet-body">${html}</div></div>`;
+  app.after(w);
+  const panel = w.querySelector('.sheet-panel');
+  const close = () => { w.classList.remove('on'); setTimeout(() => w.remove(), RM() ? 0 : 260); document.removeEventListener('keydown', key, true); opener && opener.focus && opener.focus(); };
+  const key = e => { if (e.key === 'Escape') { e.preventDefault(); close(); } else if (e.key === 'Tab') { const f = [...panel.querySelectorAll('button,[href],audio,[tabindex]')]; if (!f.length) return; const a = root.activeElement; if (e.shiftKey && a === f[0]) { e.preventDefault(); f.at(-1).focus(); } else if (!e.shiftKey && a === f.at(-1)) { e.preventDefault(); f[0].focus(); } } };
+  document.addEventListener('keydown', key, true);
+  w.querySelector('.sheet-x').onclick = close; w.querySelector('.sheet-back').onclick = close;
+  requestAnimationFrame(() => { w.classList.add('on'); w.querySelector('.sheet-x').focus(); });
+  return { el: w, close };
+};
+H.photoSheet = (app, p, t) => H.sheet(app, `<figure class="big"><img src="${esc(p.src)}" alt="${esc(p.caption || t.photo)}">${p.caption ? `<figcaption>${esc(p.caption)}</figcaption>` : ''}</figure>`, 'photo', t);
+
+/* Voice note: one button; audio starts only from a tap. */
+H.voice = (src, label, t) => {
+  const w = document.createElement('div');
+  w.className = 'voice';
+  w.innerHTML = `<button type="button" class="voice-b" aria-label="${esc(t.play)}"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="vr" cx="24" cy="24" r="21"/><circle class="vp" cx="24" cy="24" r="21" pathLength="100"/><path class="vi-play" d="M19 15 L34 24 L19 33 Z"/><g class="vi-pause"><rect x="17" y="15" width="5" height="18" rx="1.5"/><rect x="26" y="15" width="5" height="18" rx="1.5"/></g></svg></button><span class="voice-l">${esc(label)}</span>`;
+  const b = w.querySelector('button'), a = new Audio(); a.preload = 'none'; a.src = src;
+  const set = on => { w.classList.toggle('playing', on); b.setAttribute('aria-label', on ? t.pause : t.play); };
+  b.onclick = () => { if (a.paused) a.play().then(() => set(true)).catch(() => set(false)); else { a.pause(); set(false); } };
+  a.onended = () => { set(false); a.currentTime = 0; w.style.setProperty('--vp', 0); };
+  a.ontimeupdate = () => w.style.setProperty('--vp', a.duration ? a.currentTime / a.duration : 0);
+  return w;
+};
+
+/* Countdown gate: resolves at the opening time, or on Skip in example pages. */
+function countdown(app, order, t, T) {
+  return new Promise(done => {
+    const at = H.openTime(order.openOn);
+    app.innerHTML = `<section class="gate gate-wait">${T.gateArt ? T.gateArt(order, t) : ''}<p class="gate-k">${esc(t.opensIn)}</p>
+      <div class="cd" aria-hidden="true">${['d', 'h', 'm', 's'].map(k => `<div><b data-k="${k}">0</b><span>${esc(t[k])}</span></div>`).join('')}</div>
+      <p class="gate-sub">${esc(t.opensOn)} ${esc(H.fmtDate(order.openOn, order.lang))}</p><p class="sr" aria-live="polite"></p>
+      ${order.demo ? `<button type="button" class="gate-btn skip">${esc(t.skip)}</button>` : ''}</section>`;
+    const live = app.querySelector('.sr');
+    let iv;
+    const tick = () => {
+      const ms = at - Date.now();
+      if (ms <= 0) { clearInterval(iv); done(); return; }
+      const v = { d: Math.floor(ms / 864e5), h: Math.floor(ms / 36e5) % 24, m: Math.floor(ms / 6e4) % 60, s: Math.floor(ms / 1e3) % 60 };
+      app.querySelectorAll('[data-k]').forEach(b => b.textContent = v[b.dataset.k]);
+      const msg = `${t.opensIn} ${v.d} ${t.d} ${v.h} ${t.h}`; if (live.textContent !== msg) live.textContent = msg;
+    };
+    tick(); iv = setInterval(tick, 1000);
+    const sk = app.querySelector('.skip'); if (sk) sk.onclick = () => { clearInterval(iv); done(); };
+  });
+}
+
+/* PIN gate. */
+function pinGate(app, order, t, T) {
+  return new Promise(done => {
+    app.innerHTML = `<section class="gate gate-pin">${T.gateArt ? T.gateArt(order, t) : ''}<h1 class="gate-t">${esc(t.pinTitle)}</h1>
+      <form class="pin" autocomplete="off"><label for="pin">${esc(t.pinHelp)}</label>
+      <input id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="one-time-code" aria-describedby="pin-msg" required>
+      <button class="gate-btn" type="submit">${esc(t.open)}</button><p id="pin-msg" class="pin-msg" role="alert"></p>
+      ${order.demo && order.demoPin ? `<p class="gate-sub">${esc(t.demoPin + order.demoPin)}</p>` : ''}</form></section>`;
+    const f = app.querySelector('form'), inp = f.pin, msg = f.querySelector('.pin-msg'), btn = f.querySelector('button');
+    setTimeout(() => inp.focus(), 50);
+    f.onsubmit = async e => {
+      e.preventDefault(); btn.disabled = true; btn.textContent = t.checking; msg.textContent = '';
+      try { const c = await H.unseal(inp.value.trim(), order.sealed); done(c); }
+      catch { msg.textContent = t.wrong; inp.value = ''; inp.focus(); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); }
+      btn.disabled = false; btn.textContent = t.open;
+    };
+  });
+}
+
+/* Mount a template into a host element through a shadow root. */
+H.mount = (host, order, opts = {}) => {
+  const T = H.T[order.template];
+  const sh = host.shadowRoot || host.attachShadow({ mode: 'open' });
+  sh.innerHTML = `<style>${H.baseCss}${T.css}</style><div class="app tpl-${order.template}" lang="${order.lang === 'mn' ? 'mn' : 'en'}"></div>`;
+  const app = sh.querySelector('.app');
+  const t = H.I[order.lang] || H.I.en;
+  const ctx = { t, lang: order.lang, order, intro: opts.intro !== false && !RM(), preview: !!opts.preview };
+  return { app, t, ctx, T, show: data => { app.innerHTML = ''; app.scrollTop = 0; T.mount(app, data, ctx); } };
+};
+
+/* Standalone page boot: countdown, then PIN, then the message. */
+H.boot = async (host, order) => {
+  const m = H.mount(host, order);
+  if (order.openOn && H.openTime(order.openOn) > Date.now()) await countdown(m.app, order, m.t, m.T);
+  const data = order.sealed ? await pinGate(m.app, order, m.t, m.T) : order.content;
+  m.show(data);
+};
+
+H.baseCss = `
+:host{all:initial;display:block;height:100%;-webkit-text-size-adjust:100%}
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+.app{height:100%;overflow-y:auto;overflow-x:hidden;container-type:inline-size;-webkit-overflow-scrolling:touch;scroll-behavior:smooth}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button,input,[tabindex]{outline-offset:3px}
+:focus-visible{outline:3px solid var(--focus,#1F3FA8);outline-offset:3px}
+img{display:block;max-width:100%}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.gate{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 22px;gap:14px}
+.cd{display:flex;gap:10px;justify-content:center}
+.cd div{display:flex;flex-direction:column;align-items:center;min-width:62px}
+.cd b{font-size:clamp(30px,10cqw,44px);line-height:1.05;font-variant-numeric:tabular-nums}
+.cd span{font-size:13px;opacity:.8}
+.gate-btn{min-height:48px;padding:0 24px;border-radius:999px;border:0;font-size:16px}
+.skip{background:transparent!important;color:inherit!important;text-decoration:underline;text-underline-offset:3px;min-height:44px}
+.pin{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(100%,320px)}
+.pin label{font-size:16px}
+.pin input{width:100%;height:56px;font:600 26px/1 ui-monospace,Menlo,monospace;letter-spacing:.45em;text-align:center;border-radius:12px;padding:0 0 0 .45em}
+.pin .gate-btn{width:100%}
+.pin-msg{min-height:1.4em;margin:0;font-size:15px;max-width:30ch}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-8px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+.sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet-back{position:absolute;inset:0;background:rgba(10,8,20,.55);opacity:0;transition:opacity .25s}
+.sheet-panel{position:relative;width:min(100%,640px);max-height:92%;overflow:auto;border-radius:18px 18px 0 0;padding:16px 20px 28px;transform:translateY(100%);transition:transform .26s cubic-bezier(.2,.8,.2,1)}
+.sheet.on .sheet-back{opacity:1}.sheet.on .sheet-panel{transform:none}
+.sheet-x{display:block;margin:0 0 8px auto;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid currentColor;background:transparent;font-size:15px}
+.big{margin:0}.big img{width:100%;border-radius:4px}.big figcaption{margin-top:12px;font-size:17px;line-height:1.5}
+.voice{display:flex;align-items:center;gap:14px}
+.voice-b{width:60px;height:60px;padding:0;border:0;border-radius:50%;background:transparent;flex:none}
+.voice-b svg{width:100%;height:100%;display:block}
+.vr{fill:var(--vbg,currentColor)}
+.vp{fill:none;stroke:var(--vring,#fff);stroke-width:3;stroke-dasharray:calc(var(--vp,0)*100) 100;transform:rotate(-90deg);transform-origin:center;transition:stroke-dasharray .25s linear}
+.vi-play,.vi-pause{fill:var(--vicon,#fff)}.vi-pause{display:none}.playing .vi-play{display:none}.playing .vi-pause{display:inline}
+.voice-l{font-size:16px;line-height:1.35}
+.demo-tag{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);margin:0;z-index:15;font:500 12px/1 system-ui,sans-serif;padding:7px 12px;border-radius:999px;background:rgba(0,0,0,.62);color:#fff;white-space:nowrap;pointer-events:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-delay:0s!important;transition-duration:1ms!important;scroll-behavior:auto!important}}
+`;
+})();
+
+</script>
+<script>
+/* KEEPSAKE — "a pressed-flower album". Cover opens on tap; named chapters, up to 10 mounted photos,
+   one voice note, opens-on countdown, optional PIN. */
+(() => {
+const H = window.HAIRT;
+/* A pressed sprig: stem, paired leaves, a few five-petal flowers. Deterministic from seed. */
+H.sprig = (seed = 1, flowers = 3) => {
+  let s = seed * 9301 + 49297; const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  let o = `<svg viewBox="0 0 120 200" aria-hidden="true" class="sprig"><path d="M60 196 C ${52 + r() * 10} 150, ${44 + r() * 30} 90, ${54 + r() * 12} 22" fill="none" stroke="#5E7D4F" stroke-width="2.2" stroke-linecap="round"/>`;
+  for (let i = 0; i < 6; i++) { const y = 170 - i * 24, x = 57 + (r() - .5) * 6, a = 30 + r() * 25;
+    o += `<ellipse cx="${x - 13}" cy="${y}" rx="15" ry="5.5" fill="#5E7D4F" opacity="${.75 + r() * .25}" transform="rotate(${a} ${x} ${y})"/><ellipse cx="${x + 13}" cy="${y - 6}" rx="14" ry="5" fill="#6f8f5f" opacity="${.7 + r() * .3}" transform="rotate(${-a} ${x} ${y - 6})"/>`; }
+  for (let k = 0; k < flowers; k++) { const cx = 38 + r() * 44, cy = 16 + k * 28 + r() * 10, col = ['#E7B7C1', '#FFF6F2', '#D98A9E'][k % 3];
+    for (let p = 0; p < 5; p++) o += `<ellipse cx="${cx}" cy="${cy - 7}" rx="5" ry="8" fill="${col}" stroke="#8E3B52" stroke-opacity=".25" transform="rotate(${p * 72 + r() * 10} ${cx} ${cy})"/>`;
+    o += `<circle cx="${cx}" cy="${cy}" r="3.4" fill="#8E3B52"/>`; }
+  return o + '</svg>';
+};
+H.T.keepsake = {
+  limit: 4000, photos: 10,
+  css: `
+/* VOICE tender, unhurried. IDEA a cloth-bound album with pressed flowers between the pages.
+   PICTURE the rose cover with a pressed sprig; inside, photos in corner mounts. COLOUR blush #F3E1E4, rose #8E3B52, leaf #5E7D4F.
+   TYPE Cormorant Garamond italic titles, Alegreya Sans text. */
+.app{background:#F3E1E4;color:#3d2630;font-family:'Alegreya Sans',system-ui,sans-serif;--focus:#8E3B52}
+.cover-wrap{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:36px 20px 60px;gap:18px;perspective:1400px}
+.cover{position:relative;width:min(100%,360px);aspect-ratio:.78;border:0;border-radius:4px 12px 12px 4px;padding:0;color:#F3E1E4;
+  background:#8E3B52 repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 2px,transparent 2px 5px);box-shadow:inset 10px 0 0 rgba(0,0,0,.14),0 22px 36px -16px rgba(80,20,40,.6);
+  transform-origin:left center;transition:transform 1.1s cubic-bezier(.45,.05,.2,1),opacity .4s .8s}
+.cover .label{position:absolute;left:14%;right:12%;bottom:12%;background:#F6E9EC;color:#8E3B52;padding:16px 12px;border-radius:2px;text-align:center}
+.cover .label b{display:block;font:italic 500 clamp(28px,9cqw,40px)/1.05 'Cormorant Garamond',serif}
+.cover .label span{display:block;margin-top:6px;font-size:15px}
+.cover .sprig{position:absolute;left:30%;top:7%;width:40%;height:52%}
+.cover.open{transform:rotateY(-104deg);opacity:0}
+.hint{margin:0;font-size:16px;color:#8E3B52}
+.album{max-width:680px;margin:0 auto;padding:40px 22px 80px}
+.album.in{animation:pageIn .9s .2s ease-out both}@keyframes pageIn{from{opacity:0}to{opacity:1}}
+.head{text-align:center;padding:10px 0 26px}
+.head .sprig{width:72px;height:120px}
+.head h1{margin:6px 0 6px;font:italic 500 clamp(38px,12cqw,56px)/1.05 'Cormorant Garamond',serif;color:#8E3B52;text-wrap:balance}
+.head p{margin:0;font-size:17px}
+.voice{justify-content:center;margin:22px auto 0;--vbg:#8E3B52;--vring:#F3E1E4;--vicon:#fff;color:#8E3B52}
+.ch{padding:34px 0 8px;border-top:1px solid rgba(142,59,82,.25)}
+.ch h2{margin:0 0 14px;font:italic 500 clamp(30px,8.5cqw,40px)/1.1 'Cormorant Garamond',serif;color:#8E3B52}
+.ch p{margin:0 0 1em;font-size:17.5px;line-height:1.65;max-width:62ch}
+.mounts{display:grid;grid-template-columns:minmax(0,1fr);gap:26px;margin:22px 0 26px}
+@container (min-width:520px){.mounts{grid-template-columns:repeat(2,minmax(0,1fr))}.mounts .m:only-child{grid-column:1/-1;width:76%;justify-self:center}}
+.m{position:relative;margin:0;padding:12px;background:#FBF4F5;border:0;text-align:left;box-shadow:0 1px 0 rgba(142,59,82,.12),0 10px 16px -12px rgba(80,20,40,.4)}
+.m img{width:100%;aspect-ratio:4/3;object-fit:cover}
+.m::before,.m::after,.m i::before,.m i::after{content:"";position:absolute;width:26px;height:26px;background:#8E3B52;z-index:1}
+.m::before{left:6px;top:6px;clip-path:polygon(0 0,100% 0,0 100%)}.m::after{right:6px;top:6px;clip-path:polygon(0 0,100% 0,100% 100%)}
+.m i::before{left:6px;bottom:44px;clip-path:polygon(0 0,0 100%,100% 100%)}.m i::after{right:6px;bottom:44px;clip-path:polygon(100% 0,100% 100%,0 100%)}
+.m span{display:block;min-height:32px;padding-top:10px;font:italic 500 19px/1.2 'Cormorant Garamond',serif;color:#5b2b3b}
+.end{text-align:center;padding:30px 0 0;border-top:1px solid rgba(142,59,82,.25)}
+.end p{font-size:17.5px;line-height:1.65;margin:0 auto 12px;max-width:52ch}
+.end .sig{font:italic 500 34px/1.1 'Cormorant Garamond',serif;color:#8E3B52;margin-top:16px}
+.gate{background:#F3E1E4;color:#8E3B52}.gate .gate-k{margin:0;font:italic 500 26px/1 'Cormorant Garamond',serif}
+.gate .cd b{font-family:'Cormorant Garamond',serif;font-weight:600}
+.gate .gate-btn{background:#8E3B52;color:#fff}.gate .pin input{border:2px solid #8E3B52;background:#fff;color:#3d2630}
+.gate .gate-t{margin:0;font:italic 500 32px/1.1 'Cormorant Garamond',serif}.gate-sub{margin:0}
+.gate-art{width:120px;height:150px;border-radius:3px 8px 8px 3px;background:#8E3B52;display:flex;align-items:center;justify-content:center;box-shadow:inset 6px 0 0 rgba(0,0,0,.15)}
+.gate-art .sprig{width:60%;height:80%}
+.sheet-panel{background:#FBF4F5;color:#3d2630}.big figcaption{font:italic 500 22px/1.3 'Cormorant Garamond',serif;color:#8E3B52}
+`,
+  mount(app, d, c) {
+    const P = d.photos || [];
+    const chapters = (d.chapters || []).map((ch, i) => `<section class="ch"><h2>${H.esc(ch.title)}</h2>${H.paras(ch.text)}
+      ${(ch.photos || []).length ? `<div class="mounts">${ch.photos.map(n => P[n] ? `<button type="button" class="m" data-i="${n}" aria-label="${H.esc(c.t.view)}${P[n].caption ? ': ' + H.esc(P[n].caption) : ''}"><i></i><img src="${H.esc(P[n].src)}" alt=""><span>${H.esc(P[n].caption || '')}</span></button>` : '').join('')}</div>` : ''}</section>`).join('');
+    const album = `<div class="album ${c.intro ? 'in' : ''}"><header class="head">${H.sprig(3, 2)}<h1>${H.esc(d.title || d.to)}</h1><p>${c.lang === 'mn' ? H.esc(d.from) : 'from ' + H.esc(d.from)}</p><div class="vslot"></div></header>
+      ${chapters}<footer class="end">${H.paras(d.closing)}<p class="sig">${H.esc(d.from)}</p></footer></div>`;
+    const show = () => {
+      app.innerHTML = album;
+      if (d.voice) app.querySelector('.vslot').append(H.voice(d.voice, d.voiceLabel || c.t.play, c.t));
+      app.querySelectorAll('.m').forEach(b => b.onclick = () => H.photoSheet(app, P[+b.dataset.i], c.t));
+    };
+    if (!c.intro) return show();
+    app.innerHTML = `<div class="cover-wrap"><button type="button" class="cover" aria-label="${H.esc(c.t.tap)}">${H.sprig(7, 3)}<span class="label"><b>${H.esc(d.title || d.to)}</b><span>${H.esc(d.to)}</span></span></button><p class="hint">${H.esc(c.t.tap)}</p></div>`;
+    const cov = app.querySelector('.cover');
+    cov.onclick = () => { cov.classList.add('open'); app.querySelector('.hint').style.visibility = 'hidden'; setTimeout(() => { show(); app.querySelector('h1').setAttribute('tabindex', '-1'); app.querySelector('h1').focus({ preventScroll: true }); }, 1050); };
+  },
+  gateArt: () => `<div class="gate-art" aria-hidden="true">${H.sprig(7, 2)}</div>`
+};
+})();
+
+</script>
+<script>
+{
+  const raw = JSON.parse(document.getElementById('hairt-order').textContent);
+  const host = document.getElementById('hairt');
+  /* Example pages carry both languages; real orders carry one. */
+  const start = () => {
+    let o = raw;
+    if (raw.variants) {
+      const k = location.hash === '#en' ? 'en' : location.hash === '#mn' ? 'mn' : raw.defaultLang || 'mn';
+      o = raw.variants[k]; document.documentElement.lang = k;
+      host.replaceWith(Object.assign(document.createElement('div'), { id: 'hairt' }));
+    }
+    HAIRT.boot(document.getElementById('hairt'), o).catch(e => console.error(e));
+    if (raw.variants) {
+      const sw = document.createElement('div'); sw.className = 'demo-bar';
+      sw.innerHTML = '<span></span><nav><a href="#en" lang="en">English</a><a href="#mn" lang="mn">Монгол</a></nav>';
+      sw.querySelector('span').textContent = HAIRT.I[o.lang].example;
+      sw.querySelector('[href="#' + (o.lang) + '"]').setAttribute('aria-current', 'true');
+      document.querySelector('.demo-bar')?.remove(); document.body.prepend(sw); document.body.classList.add('demo');
+    }
+  };
+  start();
+  if (raw.variants) addEventListener('hashchange', start);
+}
+</script>
+<style>.demo #hairt{height:calc(100% - 52px)}
+.demo-bar{height:52px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 8px 0 14px;background:#111;color:#fff;font:500 13px/1.2 system-ui,sans-serif}
+.demo-bar nav{display:flex;gap:2px;flex:none}.demo-bar a{display:flex;align-items:center;min-height:44px;padding:0 10px;border-radius:8px;color:#fff;text-decoration:none}
+.demo-bar a[aria-current]{background:#fff;color:#111}.demo-bar a:focus-visible{outline:3px solid #fff;outline-offset:-3px}</style>
+</body>
+</html>

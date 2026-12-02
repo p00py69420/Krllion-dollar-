@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<!--
+  Hairt message page: heirloom.
+  Three placeholders below, each written as double-braced NAME, are filled per order by build.mjs (see README.md):
+    LANG        en | mn
+    PAGE_TITLE  browser tab title, e.g. "For Saraa"
+    ORDER_JSON  the order: public fields plus either "content" (no PIN) or "sealed" (PIN, AES-GCM ciphertext)
+-->
+<html lang="{{LANG}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>{{PAGE_TITLE}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;1,300&display=swap">
+<style>html,body{margin:0;height:100%;background:#14123A}#hairt{height:100%}noscript{display:block;padding:24px;font:16px system-ui}</style>
+</head>
+<body>
+<div id="hairt"></div>
+<noscript>This message needs JavaScript to open. / Энэ зурвасыг нээхэд JavaScript хэрэгтэй.</noscript>
+<script type="application/json" id="hairt-order">{{ORDER_JSON}}</script>
+<script>
+/* Hairt core: shared by every message page and the storefront previews.
+   Gates (countdown, PIN), decryption, voice player, sheets, text helpers. */
+(() => {
+const H = window.HAIRT = window.HAIRT || { T: {} };
+const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+H.RM = RM;
+
+H.I = {
+  en: { tap: 'Tap to open', opensIn: 'Opens in', d: 'days', h: 'hours', m: 'minutes', s: 'seconds',
+    opensOn: 'Opens on', skip: 'Skip the wait (example only)', pinTitle: 'This page is locked',
+    pinHelp: 'Enter the PIN printed on your card.', pinLabel: 'PIN', open: 'Open',
+    wrong: "That PIN doesn't match. Check the card it came with.", checking: 'Opening…',
+    close: 'Close', play: 'Play voice note', pause: 'Pause voice note', example: 'Example page with sample content',
+    demoPin: 'Example PIN: ', from: 'from', tapStar: 'Tap a star to open a memory', openWhen: 'Open when…',
+    view: 'View photo', photo: 'Photo' },
+  mn: { tap: 'Нээхийн тулд дарна уу', opensIn: 'Нээгдэх хүртэл', d: 'өдөр', h: 'цаг', m: 'минут', s: 'секунд',
+    opensOn: 'Нээгдэх өдөр', skip: 'Хүлээлгүй үзэх (зөвхөн жишээнд)', pinTitle: 'Энэ хуудас түгжээтэй',
+    pinHelp: 'Картан дээрх ПИН кодыг оруулна уу.', pinLabel: 'ПИН код', open: 'Нээх',
+    wrong: 'ПИН код таарахгүй байна. Хамт ирсэн картаа шалгана уу.', checking: 'Нээж байна…',
+    close: 'Хаах', play: 'Дуут зурвас сонсох', pause: 'Түр зогсоох', example: 'Жишээ агуулгатай хуудас',
+    demoPin: 'Жишээ ПИН: ', from: '', tapStar: 'Дурсамжаа нээхийн тулд одыг дарна уу', openWhen: 'Нээх үе…',
+    view: 'Зургийг томоор харах', photo: 'Зураг' }
+};
+
+/* Escape any text before it joins markup. Prefer textContent where possible. */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+H.esc = esc;
+/* Paragraphs: blank line = new paragraph, single newline = line break. */
+H.paras = (text, cls = '') => String(text || '').trim().split(/\n\s*\n/).map(p =>
+  `<p${cls ? ` class="${cls}"` : ''}>${esc(p).replace(/\n/g, '<br>')}</p>`).join('');
+H.initial = name => (String(name || '').trim()[0] || '♥').toUpperCase();
+
+/* Opening date: midnight local time on the given YYYY-MM-DD. */
+H.openTime = iso => { if (!iso) return 0; const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
+H.fmtDate = (iso, lang) => { const [y, m, d] = String(iso).split('-').map(Number); if (!y) return iso;
+  return lang === 'mn' ? `${y} оны ${m}-р сарын ${d}` : `${d} ${['January','February','March','April','May','June','July','August','September','October','November','December'][m - 1]} ${y}`; };
+
+const b64 = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+
+/* Decrypt a sealed bundle: PBKDF2(SHA-256, 200k) -> AES-GCM-256.
+   Plaintext = [4-byte JSON length][JSON][binary blobs]; "blob:N" strings become object URLs. */
+H.unseal = async (pin, s) => {
+  const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(s.salt), iterations: s.iter, hash: 'SHA-256' },
+    km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  const pt = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(s.iv) }, key, b64(s.ct)));
+  const n = new DataView(pt.buffer).getUint32(0);
+  const j = JSON.parse(new TextDecoder().decode(pt.subarray(4, 4 + n)));
+  const base = 4 + n, urls = j.blobs.map(b => URL.createObjectURL(new Blob([pt.subarray(base + b.o, base + b.o + b.l)], { type: b.t })));
+  const fix = v => typeof v === 'string' && /^blob:\d+$/.test(v) ? urls[+v.slice(5)] : Array.isArray(v) ? v.map(fix) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fix(x)])) : v;
+  return fix(j.content);
+};
+
+/* Sheet: modal panel inside the shadow root; Escape or Close returns focus. */
+H.sheet = (app, html, cls = '', t) => {
+  const root = app.getRootNode(), opener = root.activeElement;
+  const w = document.createElement('div');
+  w.className = 'sheet ' + cls;
+  w.innerHTML = `<div class="sheet-back"></div><div class="sheet-panel" role="dialog" aria-modal="true"><button class="sheet-x" type="button">${esc(t.close)}</button><div class="sheet-body">${html}</div></div>`;
+  app.after(w);
+  const panel = w.querySelector('.sheet-panel');
+  const close = () => { w.classList.remove('on'); setTimeout(() => w.remove(), RM() ? 0 : 260); document.removeEventListener('keydown', key, true); opener && opener.focus && opener.focus(); };
+  const key = e => { if (e.key === 'Escape') { e.preventDefault(); close(); } else if (e.key === 'Tab') { const f = [...panel.querySelectorAll('button,[href],audio,[tabindex]')]; if (!f.length) return; const a = root.activeElement; if (e.shiftKey && a === f[0]) { e.preventDefault(); f.at(-1).focus(); } else if (!e.shiftKey && a === f.at(-1)) { e.preventDefault(); f[0].focus(); } } };
+  document.addEventListener('keydown', key, true);
+  w.querySelector('.sheet-x').onclick = close; w.querySelector('.sheet-back').onclick = close;
+  requestAnimationFrame(() => { w.classList.add('on'); w.querySelector('.sheet-x').focus(); });
+  return { el: w, close };
+};
+H.photoSheet = (app, p, t) => H.sheet(app, `<figure class="big"><img src="${esc(p.src)}" alt="${esc(p.caption || t.photo)}">${p.caption ? `<figcaption>${esc(p.caption)}</figcaption>` : ''}</figure>`, 'photo', t);
+
+/* Voice note: one button; audio starts only from a tap. */
+H.voice = (src, label, t) => {
+  const w = document.createElement('div');
+  w.className = 'voice';
+  w.innerHTML = `<button type="button" class="voice-b" aria-label="${esc(t.play)}"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="vr" cx="24" cy="24" r="21"/><circle class="vp" cx="24" cy="24" r="21" pathLength="100"/><path class="vi-play" d="M19 15 L34 24 L19 33 Z"/><g class="vi-pause"><rect x="17" y="15" width="5" height="18" rx="1.5"/><rect x="26" y="15" width="5" height="18" rx="1.5"/></g></svg></button><span class="voice-l">${esc(label)}</span>`;
+  const b = w.querySelector('button'), a = new Audio(); a.preload = 'none'; a.src = src;
+  const set = on => { w.classList.toggle('playing', on); b.setAttribute('aria-label', on ? t.pause : t.play); };
+  b.onclick = () => { if (a.paused) a.play().then(() => set(true)).catch(() => set(false)); else { a.pause(); set(false); } };
+  a.onended = () => { set(false); a.currentTime = 0; w.style.setProperty('--vp', 0); };
+  a.ontimeupdate = () => w.style.setProperty('--vp', a.duration ? a.currentTime / a.duration : 0);
+  return w;
+};
+
+/* Countdown gate: resolves at the opening time, or on Skip in example pages. */
+function countdown(app, order, t, T) {
+  return new Promise(done => {
+    const at = H.openTime(order.openOn);
+    app.innerHTML = `<section class="gate gate-wait">${T.gateArt ? T.gateArt(order, t) : ''}<p class="gate-k">${esc(t.opensIn)}</p>
+      <div class="cd" aria-hidden="true">${['d', 'h', 'm', 's'].map(k => `<div><b data-k="${k}">0</b><span>${esc(t[k])}</span></div>`).join('')}</div>
+      <p class="gate-sub">${esc(t.opensOn)} ${esc(H.fmtDate(order.openOn, order.lang))}</p><p class="sr" aria-live="polite"></p>
+      ${order.demo ? `<button type="button" class="gate-btn skip">${esc(t.skip)}</button>` : ''}</section>`;
+    const live = app.querySelector('.sr');
+    let iv;
+    const tick = () => {
+      const ms = at - Date.now();
+      if (ms <= 0) { clearInterval(iv); done(); return; }
+      const v = { d: Math.floor(ms / 864e5), h: Math.floor(ms / 36e5) % 24, m: Math.floor(ms / 6e4) % 60, s: Math.floor(ms / 1e3) % 60 };
+      app.querySelectorAll('[data-k]').forEach(b => b.textContent = v[b.dataset.k]);
+      const msg = `${t.opensIn} ${v.d} ${t.d} ${v.h} ${t.h}`; if (live.textContent !== msg) live.textContent = msg;
+    };
+    tick(); iv = setInterval(tick, 1000);
+    const sk = app.querySelector('.skip'); if (sk) sk.onclick = () => { clearInterval(iv); done(); };
+  });
+}
+
+/* PIN gate. */
+function pinGate(app, order, t, T) {
+  return new Promise(done => {
+    app.innerHTML = `<section class="gate gate-pin">${T.gateArt ? T.gateArt(order, t) : ''}<h1 class="gate-t">${esc(t.pinTitle)}</h1>
+      <form class="pin" autocomplete="off"><label for="pin">${esc(t.pinHelp)}</label>
+      <input id="pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="one-time-code" aria-describedby="pin-msg" required>
+      <button class="gate-btn" type="submit">${esc(t.open)}</button><p id="pin-msg" class="pin-msg" role="alert"></p>
+      ${order.demo && order.demoPin ? `<p class="gate-sub">${esc(t.demoPin + order.demoPin)}</p>` : ''}</form></section>`;
+    const f = app.querySelector('form'), inp = f.pin, msg = f.querySelector('.pin-msg'), btn = f.querySelector('button');
+    setTimeout(() => inp.focus(), 50);
+    f.onsubmit = async e => {
+      e.preventDefault(); btn.disabled = true; btn.textContent = t.checking; msg.textContent = '';
+      try { const c = await H.unseal(inp.value.trim(), order.sealed); done(c); }
+      catch { msg.textContent = t.wrong; inp.value = ''; inp.focus(); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); }
+      btn.disabled = false; btn.textContent = t.open;
+    };
+  });
+}
+
+/* Mount a template into a host element through a shadow root. */
+H.mount = (host, order, opts = {}) => {
+  const T = H.T[order.template];
+  const sh = host.shadowRoot || host.attachShadow({ mode: 'open' });
+  sh.innerHTML = `<style>${H.baseCss}${T.css}</style><div class="app tpl-${order.template}" lang="${order.lang === 'mn' ? 'mn' : 'en'}"></div>`;
+  const app = sh.querySelector('.app');
+  const t = H.I[order.lang] || H.I.en;
+  const ctx = { t, lang: order.lang, order, intro: opts.intro !== false && !RM(), preview: !!opts.preview };
+  return { app, t, ctx, T, show: data => { app.innerHTML = ''; app.scrollTop = 0; T.mount(app, data, ctx); } };
+};
+
+/* Standalone page boot: countdown, then PIN, then the message. */
+H.boot = async (host, order) => {
+  const m = H.mount(host, order);
+  if (order.openOn && H.openTime(order.openOn) > Date.now()) await countdown(m.app, order, m.t, m.T);
+  const data = order.sealed ? await pinGate(m.app, order, m.t, m.T) : order.content;
+  m.show(data);
+};
+
+H.baseCss = `
+:host{all:initial;display:block;height:100%;-webkit-text-size-adjust:100%}
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+.app{height:100%;overflow-y:auto;overflow-x:hidden;container-type:inline-size;-webkit-overflow-scrolling:touch;scroll-behavior:smooth}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button,input,[tabindex]{outline-offset:3px}
+:focus-visible{outline:3px solid var(--focus,#1F3FA8);outline-offset:3px}
+img{display:block;max-width:100%}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.gate{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 22px;gap:14px}
+.cd{display:flex;gap:10px;justify-content:center}
+.cd div{display:flex;flex-direction:column;align-items:center;min-width:62px}
+.cd b{font-size:clamp(30px,10cqw,44px);line-height:1.05;font-variant-numeric:tabular-nums}
+.cd span{font-size:13px;opacity:.8}
+.gate-btn{min-height:48px;padding:0 24px;border-radius:999px;border:0;font-size:16px}
+.skip{background:transparent!important;color:inherit!important;text-decoration:underline;text-underline-offset:3px;min-height:44px}
+.pin{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(100%,320px)}
+.pin label{font-size:16px}
+.pin input{width:100%;height:56px;font:600 26px/1 ui-monospace,Menlo,monospace;letter-spacing:.45em;text-align:center;border-radius:12px;padding:0 0 0 .45em}
+.pin .gate-btn{width:100%}
+.pin-msg{min-height:1.4em;margin:0;font-size:15px;max-width:30ch}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-8px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+.sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet-back{position:absolute;inset:0;background:rgba(10,8,20,.55);opacity:0;transition:opacity .25s}
+.sheet-panel{position:relative;width:min(100%,640px);max-height:92%;overflow:auto;border-radius:18px 18px 0 0;padding:16px 20px 28px;transform:translateY(100%);transition:transform .26s cubic-bezier(.2,.8,.2,1)}
+.sheet.on .sheet-back{opacity:1}.sheet.on .sheet-panel{transform:none}
+.sheet-x{display:block;margin:0 0 8px auto;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid currentColor;background:transparent;font-size:15px}
+.big{margin:0}.big img{width:100%;border-radius:4px}.big figcaption{margin-top:12px;font-size:17px;line-height:1.5}
+.voice{display:flex;align-items:center;gap:14px}
+.voice-b{width:60px;height:60px;padding:0;border:0;border-radius:50%;background:transparent;flex:none}
+.voice-b svg{width:100%;height:100%;display:block}
+.vr{fill:var(--vbg,currentColor)}
+.vp{fill:none;stroke:var(--vring,#fff);stroke-width:3;stroke-dasharray:calc(var(--vp,0)*100) 100;transform:rotate(-90deg);transform-origin:center;transition:stroke-dasharray .25s linear}
+.vi-play,.vi-pause{fill:var(--vicon,#fff)}.vi-pause{display:none}.playing .vi-play{display:none}.playing .vi-pause{display:inline}
+.voice-l{font-size:16px;line-height:1.35}
+.demo-tag{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);margin:0;z-index:15;font:500 12px/1 system-ui,sans-serif;padding:7px 12px;border-radius:999px;background:rgba(0,0,0,.62);color:#fff;white-space:nowrap;pointer-events:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:1ms!important;animation-delay:0s!important;transition-duration:1ms!important;scroll-behavior:auto!important}}
+`;
+})();
+
+</script>
+<script>
+/* HEIRLOOM — "our night sky". A constellation where each star is a memory (up to 20),
+   "Open when…" letters (up to 5), voice note, chapters, a final long letter, countdown, PIN. */
+(() => {
+const H = window.HAIRT;
+const seeded = n => { let s = n; return () => ((s = (s * 16807) % 2147483647) / 2147483647); };
+/* Stars lie along a widening spiral: first memory near the centre, newest at the edge. */
+H.starPos = (n) => { const r = seeded(97 + n); return Array.from({ length: n }, (_, i) => {
+  const f = n > 1 ? i / (n - 1) : 0, a = 1.1 + i * (n > 12 ? .78 : .95), rad = 6 + f * 37;
+  return [50 + Math.cos(a) * rad + (r() - .5) * 5, 50 + Math.sin(a) * rad * .92 + (r() - .5) * 5]; }); };
+H.T.heirloom = {
+  limit: 12000, photos: 20, letters: 5,
+  css: `
+/* VOICE quiet, ceremonial. IDEA a star chart of a shared life. PICTURE the drawn constellation, each star a memory.
+   COLOUR indigo #14123A, star white #F5F3FF, rose-gold #E8A39B. TYPE Spectral throughout. */
+.app{background:#14123A;color:#F5F3FF;font-family:'Spectral',Georgia,serif;font-weight:300;--focus:#E8A39B;color-scheme:dark}
+.wrap{max-width:680px;margin:0 auto;padding:34px 20px 90px}
+.top{text-align:center}
+.top p{margin:0;font-size:16px;color:#E8A39B}
+.top h1{margin:6px 0 0;font-weight:400;font-size:clamp(36px,11cqw,54px);line-height:1.05;text-wrap:balance}
+.sky{position:relative;margin:8px -10px 0}
+.sky svg{display:block;width:100%;height:auto;overflow:visible}
+.bg circle{fill:#F5F3FF}
+.line{fill:none;stroke:#E8A39B;stroke-width:.35;stroke-opacity:.7;stroke-linejoin:round}
+.st{cursor:pointer;outline:none}
+.st .hit{fill:transparent}
+.st .glow{fill:#F5F3FF;opacity:.16;transition:opacity .2s}
+.st .core{fill:#F5F3FF}
+.st:hover .glow,.st:focus-visible .glow{opacity:.45}
+.st:focus-visible .ring{stroke:#E8A39B;stroke-width:.5;fill:none;opacity:1}
+.st .ring{opacity:0}
+.st.seen .core{fill:#E8A39B}
+.hint{text-align:center;margin:4px 0 0;font-size:16px;color:#cfcbe9}
+.drawn .line{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 3.2s .5s cubic-bezier(.4,0,.2,1) forwards}
+.drawn .st{opacity:0;animation:twinkle .7s ease-out forwards;animation-delay:calc(.35s + var(--i) * .16s)}
+.drawn .hint{opacity:0;animation:fade .8s 3.4s forwards}
+@keyframes draw{to{stroke-dashoffset:0}}@keyframes twinkle{0%{opacity:0;transform:scale(.2)}60%{opacity:1;transform:scale(1.25)}100%{opacity:1;transform:none}}
+@keyframes fade{to{opacity:1}}
+.st{transform-box:fill-box;transform-origin:center}
+section{padding:40px 0 4px}
+h2{margin:0 0 16px;font-weight:400;font-size:clamp(28px,8cqw,36px);line-height:1.1;color:#F5F3FF}
+p{font-size:17.5px;line-height:1.7;margin:0 0 1em}
+.voice{--vbg:#E8A39B;--vring:#14123A;--vicon:#14123A;color:#F5F3FF}
+.ow{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:14px}
+.ow button{position:relative;min-height:110px;padding:18px 16px 16px;text-align:left;border:1px solid rgba(232,163,155,.6);border-radius:6px;background:linear-gradient(160deg,rgba(232,163,155,.12),rgba(232,163,155,0) 60%);font-size:18px;line-height:1.3;color:#F5F3FF}
+.ow button::before{content:"";display:block;width:34px;height:22px;margin-bottom:12px;border:1px solid #E8A39B;border-radius:2px;background:linear-gradient(to bottom right,transparent 49%,#E8A39B 50%,transparent 52%),linear-gradient(to bottom left,transparent 49%,#E8A39B 50%,transparent 52%);background-size:100% 70%;background-repeat:no-repeat}
+.ow button.read{border-style:dashed}
+.ch h3{margin:28px 0 10px;font-weight:400;font-size:24px;color:#E8A39B}
+.final{margin-top:20px;padding:34px 24px;border-radius:6px;background:#F5F3FF;color:#24203f}
+.final h2{color:#24203f}
+.final .sig{font-style:italic;font-size:26px;text-align:right;margin-top:24px;color:#9b5a52}
+@container (min-width:560px){.final{padding:52px 56px}}
+.gate{background:#14123A;color:#F5F3FF}.gate .gate-btn{background:#E8A39B;color:#14123A}
+.gate .pin input{border:1px solid #E8A39B;background:#1d1a4d;color:#F5F3FF}.gate-t{margin:0;font-weight:400;font-size:30px}.gate-k{margin:0;color:#E8A39B}.gate-sub{margin:0}
+.gate .cd b{font-weight:400}.pin-msg{color:#ffd0c8}
+.sheet-panel{background:#1d1a4d;color:#F5F3FF;border:1px solid rgba(232,163,155,.4);border-bottom:0}
+.sheet-panel h2{margin-top:4px}.big figcaption{font-size:19px}.big .when{color:#E8A39B;font-size:15px;margin:4px 0 0}
+`,
+  mount(app, d, c) {
+    const P = d.photos || [], M = (d.stars || []).slice(0, 20), pos = H.starPos(M.length);
+    const rnd = seeded(5);
+    const bg = Array.from({ length: 90 }, () => `<circle cx="${(rnd() * 110 - 5).toFixed(1)}" cy="${(rnd() * 100).toFixed(1)}" r="${(rnd() * .28 + .08).toFixed(2)}" opacity="${(.25 + rnd() * .6).toFixed(2)}"/>`).join('');
+    const line = pos.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+    const stars = M.map((m, i) => { const [x, y] = pos[i], big = 1 + (i % 3 === 0 ? .5 : 0);
+      return `<g class="st" style="--i:${i}" tabindex="0" role="button" data-i="${i}" aria-label="${H.esc(m.caption || c.t.photo + ' ' + (i + 1))}">
+        <circle class="hit" cx="${x}" cy="${y}" r="6"/><circle class="glow" cx="${x}" cy="${y}" r="${2.6 * big}"/><circle class="ring" cx="${x}" cy="${y}" r="3.4"/><circle class="core" cx="${x}" cy="${y}" r="${.9 * big}"/></g>`; }).join('');
+    const ow = (d.openWhen || []).slice(0, 5);
+    app.innerHTML = `<div class="wrap ${c.intro ? 'drawn' : ''}">
+      <header class="top"><p>${H.esc(d.to)}</p><h1>${H.esc(d.title || '')}</h1></header>
+      <div class="sky"><svg viewBox="0 0 100 100" role="group" aria-label="${H.esc(c.t.tapStar)}"><g class="bg">${bg}</g><path class="line" pathLength="1" d="${line}"/>${stars}</svg><p class="hint">${H.esc(c.t.tapStar)}</p></div>
+      ${d.voice ? `<section class="vs"><div class="vslot"></div></section>` : ''}
+      ${(d.chapters || []).length ? `<section class="ch"><h2>${H.esc(d.chaptersTitle || '')}</h2>${d.chapters.map(ch => `<h3>${H.esc(ch.title)}</h3>${H.paras(ch.text)}`).join('')}</section>` : ''}
+      ${ow.length ? `<section><h2>${H.esc(c.t.openWhen)}</h2><div class="ow">${ow.map((l, i) => `<button type="button" data-i="${i}">${H.esc(l.title)}</button>`).join('')}</div></section>` : ''}
+      ${d.letter ? `<section><article class="final">${d.letterTitle ? `<h2>${H.esc(d.letterTitle)}</h2>` : ''}${H.paras(d.letter)}<p class="sig">${H.esc(d.from)}</p></article></section>` : ''}
+    </div>`;
+    if (d.voice) app.querySelector('.vslot').append(H.voice(d.voice, d.voiceLabel || c.t.play, c.t));
+    const openStar = g => { const m = M[+g.dataset.i], p = P[m.photo] || {}; g.classList.add('seen');
+      H.sheet(app, `<figure class="big">${p.src ? `<img src="${H.esc(p.src)}" alt="">` : ''}<figcaption>${H.esc(m.caption || '')}${m.when ? `<p class="when">${H.esc(m.when)}</p>` : ''}</figcaption></figure>`, 'photo', c.t); };
+    app.querySelectorAll('.st').forEach(g => { g.onclick = () => openStar(g); g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openStar(g); } }; });
+    app.querySelectorAll('.ow button').forEach(b => b.onclick = () => { const l = ow[+b.dataset.i]; b.classList.add('read');
+      H.sheet(app, `<h2>${H.esc(l.title)}</h2>${H.paras(l.text)}<p style="font-style:italic;text-align:right">${H.esc(d.from)}</p>`, 'ow-sheet', c.t); });
+  },
+  gateArt: () => { const p = H.starPos(7); return `<svg viewBox="10 10 80 80" width="120" height="120" aria-hidden="true"><path d="${p.map((q, i) => (i ? 'L' : 'M') + q.join(' ')).join(' ')}" fill="none" stroke="#E8A39B" stroke-width=".6"/>${p.map(q => `<circle cx="${q[0]}" cy="${q[1]}" r="1.6" fill="#F5F3FF"/>`).join('')}</svg>`; }
+};
+})();
+
+</script>
+<script>
+{
+  const raw = JSON.parse(document.getElementById('hairt-order').textContent);
+  const host = document.getElementById('hairt');
+  /* Example pages carry both languages; real orders carry one. */
+  const start = () => {
+    let o = raw;
+    if (raw.variants) {
+      const k = location.hash === '#en' ? 'en' : location.hash === '#mn' ? 'mn' : raw.defaultLang || 'mn';
+      o = raw.variants[k]; document.documentElement.lang = k;
+      host.replaceWith(Object.assign(document.createElement('div'), { id: 'hairt' }));
+    }
+    HAIRT.boot(document.getElementById('hairt'), o).catch(e => console.error(e));
+    if (raw.variants) {
+      const sw = document.createElement('div'); sw.className = 'demo-bar';
+      sw.innerHTML = '<span></span><nav><a href="#en" lang="en">English</a><a href="#mn" lang="mn">Монгол</a></nav>';
+      sw.querySelector('span').textContent = HAIRT.I[o.lang].example;
+      sw.querySelector('[href="#' + (o.lang) + '"]').setAttribute('aria-current', 'true');
+      document.querySelector('.demo-bar')?.remove(); document.body.prepend(sw); document.body.classList.add('demo');
+    }
+  };
+  start();
+  if (raw.variants) addEventListener('hashchange', start);
+}
+</script>
+<style>.demo #hairt{height:calc(100% - 52px)}
+.demo-bar{height:52px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 8px 0 14px;background:#111;color:#fff;font:500 13px/1.2 system-ui,sans-serif}
+.demo-bar nav{display:flex;gap:2px;flex:none}.demo-bar a{display:flex;align-items:center;min-height:44px;padding:0 10px;border-radius:8px;color:#fff;text-decoration:none}
+.demo-bar a[aria-current]{background:#fff;color:#111}.demo-bar a:focus-visible{outline:3px solid #fff;outline-offset:-3px}</style>
+</body>
+</html>
