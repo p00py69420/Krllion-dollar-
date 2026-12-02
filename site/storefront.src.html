@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hairt message pages</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,500;7..72,600&family=Manrope:wght@400;500;700&family=Caveat:wght@500;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Alegreya+Sans:wght@400;500&family=Cormorant+Garamond:ital,wght@0,600;1,500&family=Spectral:ital,wght@0,300;0,400;1,300&display=swap">
+<style>
+/* VOICE  plain and warm, a small shop that writes nothing it can't keep.
+   IDEA   a stationer's counter: the phone held up against a deep crimson cloth, the page on it is the product.
+   PICTURE the live template on a phone, ~50% of the first screen; small working copies of each below.
+   COLOUR crimson #8F1D35 field, white page, ink #23181D; each template keeps its own colours.
+   TYPE   Literata for names and headings, Manrope for everything you read and fill in. */
+:root{color-scheme:light dark;--bg:light-dark(#FFFFFF,#171013);--ink:light-dark(#23181D,#F5ECEE);--soft:light-dark(#6E5A61,#BFAEB4);
+  --line:light-dark(#E8DADF,#3A2A30);--field:light-dark(#FFFFFF,#201619);--red:#8F1D35;--red2:#6F1428;--tint:light-dark(#FBF3F5,#22171B)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Literata,Georgia,serif;font-weight:600;line-height:1.08;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #F2B8C4;outline-offset:3px}
+main :focus-visible{outline-color:var(--red)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(5vw,16px)}
+/* hero */
+.hero{background:var(--red) radial-gradient(90% 70% at 50% 35%,#a02a43,var(--red) 55%,var(--red2));color:#fff}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0 6px}
+.mark{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;color:#fff;text-decoration:none}
+.mark b{font:600 28px/1 Literata,serif}.mark span{font-size:14px;opacity:.85}
+.lang{display:flex;border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:3px}
+.lang button{min-height:40px;min-width:52px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:#fff;font-weight:700;font-size:14px;cursor:pointer}
+.lang button[aria-pressed=true]{background:#fff;color:var(--red)}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center;padding:18px 0 40px}
+.pick h1{font-size:clamp(38px,5vw,56px)}
+.pick .tag{font:italic 500 21px/1.3 Literata,serif;margin:8px 0 0;opacity:.95}
+.pick .price{font:600 26px/1 Manrope,sans-serif;margin:18px 0 22px;white-space:nowrap}
+.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:400px}
+.tabs button{min-height:56px;padding:8px 12px;border:1px solid rgba(255,255,255,.45);border-radius:12px;background:rgba(255,255,255,.06);color:#fff;text-align:left;cursor:pointer;line-height:1.2}
+.tabs button span{display:block;font-size:13px;opacity:.85;white-space:nowrap}
+.tabs button[aria-pressed=true]{background:#fff;color:var(--red);border-color:#fff}
+.phone{position:relative;width:min(330px,80vw);flex:none;aspect-ratio:330/640;padding:10px;border-radius:44px;background:#1B1215;box-shadow:0 30px 50px -24px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.08)}
+.screen{position:relative;width:100%;height:100%;border-radius:34px;overflow:hidden;transform:translateZ(0);background:#fff}
+.screen>div{position:absolute;left:0;top:0;width:360px;height:720px;transform-origin:0 0}
+.under{display:flex;justify-content:center;gap:8px;margin-top:14px}
+.ghost{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.55);background:transparent;color:#fff;cursor:pointer;font-weight:500}
+.incl h2{font:700 15px/1.3 Manrope,sans-serif;margin:0 0 10px;opacity:.9}
+.incl ul{list-style:none;margin:0 0 22px;padding:0}
+.incl li{position:relative;padding:7px 0 7px 26px;border-top:1px solid rgba(255,255,255,.18);font-size:16px;line-height:1.4}
+.incl li::before{content:"";position:absolute;left:2px;top:15px;width:12px;height:7px;border-left:2px solid #F7C9D2;border-bottom:2px solid #F7C9D2;transform:rotate(-45deg)}
+.cta{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 26px;border-radius:999px;border:0;background:#fff;color:var(--red);font-weight:700;text-decoration:none;cursor:pointer}
+.note-ex{margin:0;padding:0 0 22px;font-size:13px;opacity:.85;text-align:center}
+@media(max-width:1020px){.stage{grid-template-columns:minmax(0,1fr) auto}.incl{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 30px;align-items:end}.incl ul{columns:2;column-gap:30px}.incl li{break-inside:avoid}}
+@media(max-width:680px){.stage{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center;gap:22px;padding-top:10px}.pick{order:-1}.tabs{margin:0 auto}.pick .price{margin:12px 0 0}.pick .tabs{display:none}
+ .mtabs{display:grid!important;width:100%}.incl{display:block;text-align:left;width:100%}.incl ul{columns:1}}
+.mtabs{display:none}
+.stage .phone{width:min(330px,80vw,calc((100svh - 150px) * 330 / 640))}
+@media(max-width:680px){.stage .phone{width:min(300px,66vw,calc((100svh - 300px) * 330 / 640))}.mark span{font-size:13px}}
+/* templates */
+.band{padding:clamp(44px,6vw,80px) 0}
+.band>.wrap>h2{font-size:clamp(32px,4vw,44px)}
+.lede{color:var(--soft);font-size:17px;margin:10px 0 30px;max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+@media(max-width:1080px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:18px;padding:14px;background:var(--field)}
+.mini{position:relative;width:100%;aspect-ratio:360/520;border-radius:12px;overflow:hidden;transform:translateZ(0);background:#eee}
+.mini>div{position:absolute;left:0;top:0;width:360px;height:520px;transform-origin:0 0}
+.card h3{font-size:28px;margin:16px 0 2px}
+.card .t{margin:0;font-style:italic;color:var(--soft);font-family:Literata,serif}
+.card .p{font-weight:700;font-size:22px;margin:10px 0 8px;white-space:nowrap}
+.card ul{margin:0 0 16px;padding-left:18px;font-size:15px;line-height:1.45;flex:1}.card li{margin:4px 0}
+.card .row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--ink);background:transparent;cursor:pointer;font-weight:600}
+.btn.link{display:inline-flex;align-items:center;border-color:transparent;color:inherit;text-decoration:underline;text-underline-offset:3px;padding:0 6px}
+.btn.solid{background:var(--red);border-color:var(--red);color:#fff}
+.ex{font-size:13px;color:var(--soft);margin:14px 0 0}
+/* order */
+.order{background:var(--tint);border-top:1px solid var(--line)}
+.steps{list-style:none;counter-reset:s;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:0;margin:26px 0 40px}
+.steps li{counter-increment:s;padding:16px 18px 18px;border-radius:14px;background:var(--field);border:1px solid var(--line);font-size:16px;line-height:1.4}
+.steps li::before{content:counter(s);display:flex;align-items:center;justify-content:center;width:34px;height:34px;margin-bottom:10px;border-radius:50%;background:var(--red);color:#fff;font-weight:700}
+.steps b{display:block;font-size:17px;margin-bottom:2px}
+@media(max-width:700px){.steps{grid-template-columns:minmax(0,1fr)}}
+.cols{display:grid;grid-template-columns:minmax(0,560px) auto;gap:clamp(24px,5vw,72px);align-items:start}
+.side{position:sticky;top:24px;display:flex;flex-direction:column;align-items:center;gap:10px}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}.side{display:none}}
+.side .phone{width:280px}.side p{margin:0;font-size:13px;color:var(--soft)}
+form{display:flex;flex-direction:column;gap:22px}
+fieldset{border:0;margin:0;padding:0}
+legend,.lb{display:block;font-weight:700;font-size:15px;margin-bottom:8px;padding:0}
+.hint{display:block;font-size:14px;color:var(--soft);margin-top:6px}
+input[type=text],input[type=date],input[type=number],select,textarea{width:100%;min-height:50px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--field);font-size:16px}
+textarea{min-height:190px;line-height:1.55;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--red);outline-offset:1px;border-color:var(--red)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:480px){.two{grid-template-columns:minmax(0,1fr)}}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.opt{position:relative;display:flex;flex-direction:column;justify-content:center;min-height:62px;padding:10px 14px 10px 44px;border:1.5px solid var(--line);border-radius:12px;background:var(--field);cursor:pointer;line-height:1.25}
+.opt input{position:absolute;left:14px;top:50%;width:20px;height:20px;margin:-10px 0 0;accent-color:var(--red)}
+.opt small{color:var(--soft);font-size:13px;white-space:nowrap}
+.opt:has(input:checked){border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.opt:has(input:focus-visible){outline:3px solid var(--red);outline-offset:2px}
+.opt:has(input:disabled){opacity:.5;cursor:not-allowed}
+.yn{grid-template-columns:repeat(2,minmax(0,1fr))}
+.count{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--soft);margin-top:6px}
+.count b{font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}.count.over b{color:#C0172E}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{width:50px;height:50px;border-radius:12px;border:1.5px solid var(--line);background:var(--field);font-size:22px;cursor:pointer}
+.stepper input{width:90px;text-align:center}
+.off{opacity:.55}
+.copy{display:flex;flex-direction:column;gap:12px;padding:22px;border-radius:16px;background:var(--field);border:1.5px solid var(--red)}
+.copy .cta{background:var(--red);color:#fff;align-self:flex-start}
+.copy p{margin:0}
+.status{min-height:1.5em;font-weight:700;color:var(--red)}
+:root[data-theme=dark] .status{color:#F2A3B3}
+.fallback{display:none;width:100%;min-height:220px;font:14px/1.5 ui-monospace,Menlo,monospace}
+.contact{font-size:17px}.contact b{white-space:nowrap}
+footer{padding:36px 0 48px;color:var(--soft);font-size:14px;border-top:1px solid var(--line)}
+footer p{margin:0 0 8px;max-width:75ch}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="bar"><a class="mark" href="#top" id="top"><b>Хайрт</b><span data-i="brandSub">Hairt: private message pages</span></a>
+      <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="en" aria-pressed="true">EN</button><button type="button" data-lang="mn" aria-pressed="false">МН</button></div></div>
+    <div class="stage">
+      <div class="pick"><h1 id="pName">Note</h1><p class="tag" id="pTag"></p><p class="price" id="pPrice"></p>
+        <div class="tabs" role="group" aria-labelledby="tabsLbl" id="tabs"></div><span id="tabsLbl" hidden data-i="chooseTpl">Choose a template</span></div>
+      <div><div class="phone"><div class="screen"><div id="heroHost"></div></div></div>
+        <div class="under"><button type="button" class="ghost" id="replay" data-i="replay">Play the opening again</button></div></div>
+      <div class="tabs mtabs" role="group" aria-label="Templates" id="mtabs"></div>
+      <div class="incl"><div><h2 data-i="included">What's included</h2><ul id="pIncl"></ul></div><a class="cta" href="#order" id="orderThis" data-i="orderThis">Order this one</a></div>
+    </div>
+    <p class="note-ex" data-i="examples">All names, messages and pictures in previews are examples.</p>
+  </div>
+</header>
+<main>
+  <section class="band" aria-labelledby="tplH"><div class="wrap">
+    <h2 id="tplH" data-i="tplH">Four templates, simplest to richest</h2>
+    <p class="lede" data-i="tplLede">Each one is a private page on its own link. They get it as a QR code on a printed card, scan it with their phone, and it opens just for them. Tap a preview to try it.</p>
+    <div class="grid" id="cards"></div>
+  </div></section>
+
+  <section class="band order" id="order" aria-labelledby="ordH"><div class="wrap">
+    <h2 id="ordH" data-i="ordH">Build your order</h2>
+    <ol class="steps">
+      <li><b data-i="s1">Copy your order</b><span data-i="s1d">Fill in the form below and press Copy my order.</span></li>
+      <li><b data-i="s2">Send it with photos and payment</b><span data-i="s2d">Paste it in a message to us, attach your photos and voice note, and pay.</span></li>
+      <li><b data-i="s3">Get your QR code within 24 hours</b><span data-i="s3d">We send back the page link and a card to print with its QR code.</span></li>
+    </ol>
+    <div class="cols">
+      <form id="f" novalidate>
+        <fieldset><legend data-i="fTpl">Template</legend><div class="opts" id="fTpl"></div></fieldset>
+        <div class="two">
+          <div><label class="lb" for="to" data-i="fTo">Recipient's name</label><input type="text" id="to" autocomplete="off" maxlength="40"></div>
+          <div><label class="lb" for="from" data-i="fFrom">Your name, as signed</label><input type="text" id="from" autocomplete="name" maxlength="40"></div>
+        </div>
+        <div><label class="lb" for="occ" data-i="fOcc">Occasion</label><select id="occ"></select></div>
+        <div><label class="lb" for="msg" data-i="fMsg">Your message</label>
+          <textarea id="msg" aria-describedby="cnt msgHint"></textarea>
+          <div class="count" id="cntWrap"><span id="msgHint"></span><b id="cnt" aria-live="polite">0 / 500</b></div></div>
+        <fieldset id="paperF"><legend data-i="fPaper">Paper colour</legend><div class="opts">
+          <label class="opt"><input type="radio" name="paper" value="ivory" checked><span data-i="ivory">Ivory</span></label>
+          <label class="opt"><input type="radio" name="paper" value="sky"><span data-i="sky">Airmail blue</span></label></div></fieldset>
+        <div id="photosF"><label class="lb" for="photos" data-i="fPhotos">Number of photos</label>
+          <div class="stepper"><button type="button" id="pMinus" aria-label="−">−</button><input type="number" id="photos" min="0" max="0" value="0" inputmode="numeric"><button type="button" id="pPlus" aria-label="+">+</button></div>
+          <span class="hint" id="photosHint"></span></div>
+        <fieldset id="voiceF"><legend data-i="fVoice">Voice note</legend><div class="opts yn">
+          <label class="opt"><input type="radio" name="voice" value="no" checked><span data-i="no">No</span></label>
+          <label class="opt"><input type="radio" name="voice" value="yes"><span data-i="yes">Yes</span></label></div><span class="hint" id="voiceHint"></span></fieldset>
+        <fieldset id="pinF"><legend data-i="fPin">PIN lock</legend><div class="opts yn">
+          <label class="opt"><input type="radio" name="pin" value="no" checked><span data-i="no">No</span></label>
+          <label class="opt"><input type="radio" name="pin" value="yes"><span data-i="yes">Yes</span></label></div><span class="hint" id="pinHint"></span></fieldset>
+        <div><label class="lb" for="date" id="dateLb">Open-on date</label><input type="date" id="date"><span class="hint" id="dateHint"></span></div>
+        <div class="copy"><button type="button" class="cta" id="copyBtn" data-i="copy">Copy my order</button>
+          <p class="status" id="status" role="status"></p>
+          <textarea class="fallback" id="fallback" readonly aria-label="Order text"></textarea>
+          <p class="contact"><span data-i="sendTo">Then send it to</span> <b id="contact"></b></p></div>
+      </form>
+      <aside class="side" aria-label="Live preview"><div class="phone"><div class="screen"><div id="sideHost"></div></div></div><p data-i="live">Updates as you type</p></aside>
+    </div>
+  </div></section>
+</main>
+<footer><div class="wrap">
+  <p data-i="f1">Pages are private links and ask search engines not to list them. No tracking, no ads.</p>
+  <p data-i="f2">With a PIN lock, your words, photos and voice are encrypted inside the page; only the PIN on the card opens them. Without one, anyone with the link can open the page.</p>
+  <p><span data-i="contactL">Contact</span>: <span id="contact2"></span></p>
+</div></footer>
+
+<script>/*__CORE__*/</script>
+<script>/*__TPLS__*/</script>
+<script>
+{
+const CONTACT = '[MY FACEBOOK / PHONE]';
+const PHOTOS = /*__PHOTOS__*/{};
+const VOICE = '/*__VOICE__*/';
+const SAMPLES = /*__SAMPLES__*/{};
+const DEMO = { note: 'https://claude.ai/artifact/CheLoq4gtepwbmjbrfQTan', letter: 'https://claude.ai/artifact/5KdvsVbbTRTgD2Urpf6vCG', keepsake: 'https://claude.ai/artifact/44qryKwxdrKDM7NTZFx29T', heirloom: 'https://claude.ai/artifact/WVZwjeqwnrDkhDYUqrPzJC' };
+const H = window.HAIRT;
+const ORDER = ['note', 'letter', 'keepsake', 'heirloom'];
+const PRICE = { note: 9900, letter: 24900, keepsake: 49900, heirloom: 99000 };
+const LIM = { note: { c: 500, p: 0 }, letter: { c: 1500, p: 3 }, keepsake: { c: 4000, p: 10 }, heirloom: { c: 12000, p: 20 } };
+const rich = t => t === 'keepsake' || t === 'heirloom';
+const money = n => n.toLocaleString('en-US') + '₮';
+
+const L = {
+ en: {
+  brandSub: 'Hairt: private message pages', chooseTpl: 'Choose a template', replay: 'Play the opening again', included: "What's included", orderThis: 'Order this one',
+  examples: 'All names, messages and pictures in previews are examples.', tplH: 'Four templates, simplest to richest',
+  tplLede: 'Each one is a private page on its own link. They get it as a QR code on a printed card, scan it with their phone, and it opens just for them. Tap a preview to try it.',
+  ordH: 'Build your order', s1: 'Copy your order', s1d: 'Fill in the form below and press Copy my order.', s2: 'Send it with photos and payment',
+  s2d: 'Paste it in a message to us, attach your photos and voice note, and pay.', s3: 'Get your QR code within 24 hours', s3d: 'We send back the page link and a card to print with its QR code.',
+  fTpl: 'Template', fTo: "Recipient's name", fFrom: 'Your name, as signed', fOcc: 'Occasion', fMsg: 'Your message', fPaper: 'Paper colour', ivory: 'Ivory', sky: 'Airmail blue',
+  fPhotos: 'Number of photos', fVoice: 'Voice note', fPin: 'PIN lock', no: 'No', yes: 'Yes', copy: 'Copy my order', sendTo: 'Then send it to', live: 'Updates as you type',
+  f1: 'Pages are private links and ask search engines not to list them. No tracking, no ads.',
+  f2: 'With a PIN lock, your words, photos and voice are encrypted inside the page; only the PIN on the card opens them. Without one, anyone with the link can open the page.',
+  contactL: 'Contact', tryIt: 'Show it large', choose: 'Choose this', full: 'Open the full example', tapTry: 'Tap the preview to try it.',
+  occ: ['Choose one', 'Birthday', 'Anniversary', 'Long distance', 'Apology', 'Thank you', 'Wedding', 'Just because', 'Other'],
+  msgHint: { note: 'Up to 500 characters.', letter: 'Up to 1,500 characters.', keepsake: 'All your writing: chapter names and stories. Up to 4,000 characters.', heirloom: 'All your writing: captions, Open when… letters and the long letter. Up to 12,000 characters.' },
+  photosNone: 'Note has no photos. Letter takes up to 3.', photosMax: n => `Up to ${n}. You'll send the photos with your order.`,
+  richOnly: 'Included from Keepsake up.', voiceHint: "Record it on your phone and send it with your order. It plays only when they tap.",
+  pinHint: 'We print the PIN on the card. Without it the page will not open.', dateRich: 'Opens on', dateRichHint: 'Until this date they see a countdown.',
+  dateBasic: 'Ready by', dateBasicHint: 'When you need the QR card.', copied: 'Copied. Now paste it in a message to us.',
+  copyFail: 'Your browser blocked copying. Select the text below and copy it.', over: n => `${n} characters over the limit. Shorten it or choose a larger template.`,
+  missing: 'Add the recipient’s name and your name first.',
+  ot: { head: 'HAIRT ORDER', tpl: 'Template', to: 'To', from: 'From', occ: 'Occasion', date: 'Opens on', ready: 'Ready by', photos: 'Photos', voice: 'Voice note', pin: 'PIN lock', paper: 'Paper', msg: 'Message', none: 'not set', send: 'Photos and voice note: attached to this message.', contact: 'Send to' },
+  T: {
+   note: { n: 'Note', t: 'a note left on the fridge', inc: ['One screen, blue ballpoint ink on white paper', 'Up to 500 characters', 'Your name signed at the bottom', 'A gentle fade-in when it opens'] },
+   letter: { n: 'Letter', t: 'an airmail letter', inc: ['An envelope that opens with a tap', 'A stamp with their initial', 'Up to 1,500 characters', 'Up to 3 photos tucked in like prints', 'Ivory or airmail-blue paper'] },
+   keepsake: { n: 'Keepsake', t: 'a pressed-flower album', inc: ['An album cover that opens with a tap', 'Chapters you name, like “How we met”', 'Up to 10 photos in corner mounts', 'One voice note', 'A countdown until the day it opens', 'Optional PIN lock', 'Up to 4,000 characters'] },
+   heirloom: { n: 'Heirloom', t: 'our night sky', inc: ['Everything in Keepsake', 'A constellation of up to 20 memories, each a photo and caption', 'Up to 5 “Open when…” letters', 'A final long letter', 'Voice note, countdown, optional PIN lock', 'Up to 12,000 characters'] } } },
+ mn: {
+  brandSub: 'Хувийн зурвасын хуудас', chooseTpl: 'Загвараа сонгоно уу', replay: 'Нээлтийг дахин үзэх', included: 'Юу багтсан бэ', orderThis: 'Үүнийг захиалах',
+  examples: 'Жишээн дээрх нэр, зурвас, зураг бүгд жишээ юм.', tplH: 'Энгийнээс баялаг хүртэл дөрвөн загвар',
+  tplLede: 'Загвар бүр өөрийн холбоостой хувийн хуудас. Хүлээн авагч хэвлэсэн карт дээрх QR кодыг утсаараа уншуулахад зөвхөн түүнд зориулсан хуудас нээгдэнэ. Жишээн дээр дарж туршаад үзээрэй.',
+  ordH: 'Захиалгаа бүрдүүлэх', s1: 'Захиалгаа хуулах', s1d: 'Доорх маягтыг бөглөөд «Захиалгаа хуулах» товчийг дарна.', s2: 'Зураг, төлбөртэйгөө хамт илгээх',
+  s2d: 'Бидэнд мессежээр буулгаж, зураг болон дуут зурвасаа хавсаргаад төлбөрөө төлнө.', s3: '24 цагийн дотор QR кодоо авах', s3d: 'Бид хуудасны холбоос болон QR кодтой хэвлэх картыг илгээнэ.',
+  fTpl: 'Загвар', fTo: 'Хүлээн авагчийн нэр', fFrom: 'Таны нэр (гарын үсэг)', fOcc: 'Ямар үйл явдал', fMsg: 'Таны зурвас', fPaper: 'Цаасны өнгө', ivory: 'Зааны ясан цагаан', sky: 'Агаарын шуудангийн цэнхэр',
+  fPhotos: 'Зургийн тоо', fVoice: 'Дуут зурвас', fPin: 'ПИН түгжээ', no: 'Үгүй', yes: 'Тийм', copy: 'Захиалгаа хуулах', sendTo: 'Дараа нь илгээх хаяг:', live: 'Бичих тусам шинэчлэгдэнэ',
+  f1: 'Хуудсууд нь хувийн холбоос бөгөөд хайлтын системд бүү харуул гэж заасан. Хяналт, зар сурталчилгаа байхгүй.',
+  f2: 'ПИН түгжээтэй үед таны үг, зураг, дуу хоолой хуудас дотроо шифрлэгдэнэ; зөвхөн карт дээрх ПИН код нээнэ. Түгжээгүй бол холбоостой хэн ч нээж болно.',
+  contactL: 'Холбоо барих', tryIt: 'Томоор үзэх', choose: 'Үүнийг сонгох', full: 'Бүтэн жишээг нээх', tapTry: 'Жишээн дээр дарж туршаарай.',
+  occ: ['Сонгоно уу', 'Төрсөн өдөр', 'Ойн баяр', 'Хол байгаа хайртдаа', 'Уучлал гуйх', 'Талархал', 'Хурим', 'Зүгээр л', 'Бусад'],
+  msgHint: { note: '500 тэмдэгт хүртэл.', letter: '1,500 тэмдэгт хүртэл.', keepsake: 'Бүх бичвэр: бүлгийн нэр, түүхүүд. 4,000 тэмдэгт хүртэл.', heirloom: 'Бүх бичвэр: тайлбар, «Нээх үе…» захидлууд, урт захидал. 12,000 тэмдэгт хүртэл.' },
+  photosNone: 'Тэмдэглэлд зураг ордоггүй. Захидалд 3 хүртэл.', photosMax: n => `${n} хүртэл. Зургаа захиалгатайгаа хамт илгээнэ.`,
+  richOnly: 'Дурсамж загвараас эхлэн багтана.', voiceHint: 'Утсандаа бичиж аваад захиалгатайгаа илгээнэ. Зөвхөн дарахад тоглоно.',
+  pinHint: 'ПИН кодыг карт дээр хэвлэнэ. Түүнгүйгээр хуудас нээгдэхгүй.', dateRich: 'Нээгдэх өдөр', dateRichHint: 'Энэ өдөр хүртэл тоолуур харагдана.',
+  dateBasic: 'Бэлэн болох өдөр', dateBasicHint: 'QR карт хэзээ хэрэгтэй вэ.', copied: 'Хуулагдлаа. Одоо бидэнд мессежээр буулгана уу.',
+  copyFail: 'Хөтөч хуулахыг зөвшөөрсөнгүй. Доорх бичвэрийг сонгоод хуулна уу.', over: n => `Хязгаараас ${n} тэмдэгт илүү байна. Богиносгох эсвэл том загвар сонгоно уу.`,
+  missing: 'Эхлээд хүлээн авагчийн болон өөрийн нэрээ бичнэ үү.',
+  ot: { head: 'ХАЙРТ ЗАХИАЛГА', tpl: 'Загвар', to: 'Хэнд', from: 'Хэнээс', occ: 'Үйл явдал', date: 'Нээгдэх өдөр', ready: 'Бэлэн болох', photos: 'Зураг', voice: 'Дуут зурвас', pin: 'ПИН түгжээ', paper: 'Цаас', msg: 'Зурвас', none: 'тодорхойгүй', send: 'Зураг, дуут зурвас: энэ мессежид хавсаргасан.', contact: 'Илгээх' },
+  T: {
+   note: { n: 'Тэмдэглэл', t: 'хөргөгчин дээр үлдээсэн тэмдэглэл', inc: ['Нэг дэлгэц, цагаан цаасан дээр цэнхэр бэхээр', '500 тэмдэгт хүртэл', 'Доор нь таны нэр', 'Нээгдэхдээ зөөлөн тодорно'] },
+   letter: { n: 'Захидал', t: 'агаарын шуудангийн захидал', inc: ['Дарахад нээгдэх дугтуй', 'Хүлээн авагчийн эхний үсэгтэй марк', '1,500 тэмдэгт хүртэл', 'Хэвлэсэн зураг шиг 3 хүртэл зураг', 'Зааны ясан эсвэл цэнхэр цаас'] },
+   keepsake: { n: 'Дурсамж', t: 'хатаасан цэцэгтэй цомог', inc: ['Дарахад нээгдэх цомгийн хавтас', '«Бид хэрхэн танилцсан» гэх мэт таны нэрлэсэн бүлгүүд', 'Буланд хавчуулсан 10 хүртэл зураг', 'Нэг дуут зурвас', 'Нээгдэх өдөр хүртэл тоолуур', 'Сонголтоор ПИН түгжээ', '4,000 тэмдэгт хүртэл'] },
+   heirloom: { n: 'Өв', t: 'бидний оддын тэнгэр', inc: ['Дурсамж загварын бүх зүйл', 'Од бүр нь зураг, тайлбартай 20 хүртэл дурсамжийн одны орд', '5 хүртэл «Нээх үе…» захидал', 'Төгсгөлийн урт захидал', 'Дуут зурвас, тоолуур, сонголтоор ПИН', '12,000 тэмдэгт хүртэл'] } } }
+};
+
+let lang = 'en', cur = 'note';
+try { const s = localStorage.getItem('hairt-lang'); if (s === 'mn' || s === 'en') lang = s; } catch {}
+const $ = id => document.getElementById(id);
+const f = $('f');
+
+/* Sample content with real photo data, for a template in the current language. */
+const sample = t => { const s = structuredClone(SAMPLES[lang][t]);
+  s.photos = (s.photos || []).map(p => ({ caption: p.caption || '', src: PHOTOS[p.file] }));
+  if (rich(t)) { s.voice = VOICE; s.voiceLabel += lang === 'mn' ? ' (жишээ ая)' : ' (sample tone)'; } return s; };
+/* The visitor's own words replace the sample's, where they've typed something. */
+const withMine = (t, s) => { const to = $('to').value.trim(), from = $('from').value.trim(), m = $('msg').value.trim();
+  if (to) s.to = to; if (from) s.from = from;
+  if (m) { if (t === 'note' || t === 'letter') s.message = m; else if (t === 'keepsake') s.chapters[0].text = m; else s.letter = m; }
+  if (t === 'letter') s.paper = f.paper.value; return s; };
+
+const hosts = {};
+function show(id, t, intro) {
+  const box = $(id); const fresh = document.createElement('div'); box.replaceWith(fresh); fresh.id = id;
+  const m = H.mount(fresh, { template: t, lang }, { intro, preview: true });
+  m.show(withMine(t, sample(t))); hosts[id] = t; fit();
+}
+
+function hero(intro = true) {
+  const T = L[lang].T[cur];
+  $('pName').textContent = T.n; $('pTag').textContent = T.t; $('pPrice').textContent = money(PRICE[cur]);
+  $('pIncl').innerHTML = T.inc.map(x => `<li>${H.esc(x)}</li>`).join('');
+  document.querySelectorAll('#tabs button,#mtabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === cur));
+  show('heroHost', cur, intro);
+}
+function tabs() {
+  const html = ORDER.map(t => `<button type="button" data-t="${t}">${H.esc(L[lang].T[t].n)}<span>${money(PRICE[t])}</span></button>`).join('');
+  $('tabs').innerHTML = html; $('mtabs').innerHTML = html;
+  document.querySelectorAll('#tabs button,#mtabs button').forEach(b => b.onclick = () => { cur = b.dataset.t; hero(); setTpl(cur); });
+}
+function fit() { document.querySelectorAll('.mini,.screen').forEach(m => { const h = m.firstElementChild; if (h) h.style.transform = `scale(${m.clientWidth / 360})`; }); }
+const ro = new ResizeObserver(fit);
+document.querySelectorAll('.screen').forEach(x => ro.observe(x));
+function cards() {
+  $('cards').innerHTML = ORDER.map(t => { const T = L[lang].T[t];
+    return `<article class="card"><div class="mini" aria-label="${H.esc(T.n)}"><div id="mini-${t}"></div></div><h3>${H.esc(T.n)}</h3><p class="t">${H.esc(T.t)}</p>
+      <p class="p">${money(PRICE[t])}</p><ul>${T.inc.map(x => `<li>${H.esc(x)}</li>`).join('')}</ul>
+      <div class="row"><button type="button" class="btn" data-big="${t}">${H.esc(L[lang].tryIt)}</button><button type="button" class="btn solid" data-choose="${t}">${H.esc(L[lang].choose)}</button><a class="btn link" href="${DEMO[t]}#${lang}">${H.esc(L[lang].full)}</a></div></article>`; }).join('')
+    + `<p class="ex" style="grid-column:1/-1">${H.esc(L[lang].tapTry)}</p>`;
+  ORDER.forEach(t => show('mini-' + t, t, true));
+  document.querySelectorAll('.mini').forEach(m => ro.observe(m)); fit();
+  document.querySelectorAll('[data-big]').forEach(b => b.onclick = () => { cur = b.dataset.big; hero(); setTpl(cur); $('top').scrollIntoView({ behavior: 'smooth' }); });
+  document.querySelectorAll('[data-choose]').forEach(b => b.onclick = () => { cur = b.dataset.choose; setTpl(cur); hero(false); $('order').scrollIntoView({ behavior: 'smooth' }); });
+}
+function formOpts() {
+  const sel = f.tpl ? f.tpl.value : cur;
+  $('fTpl').innerHTML = ORDER.map(t => `<label class="opt"><input type="radio" name="tpl" value="${t}" ${t === sel ? 'checked' : ''}><span>${H.esc(L[lang].T[t].n)}</span><small>${money(PRICE[t])}</small></label>`).join('');
+  const o = $('occ').value; $('occ').innerHTML = L[lang].occ.map((x, i) => `<option value="${i ? i : ''}">${H.esc(x)}</option>`).join(''); $('occ').value = o;
+  f.querySelectorAll('[name=tpl]').forEach(r => r.onchange = () => { cur = r.value; hero(false); syncForm(); live(); });
+}
+function setTpl(t) { const r = f.querySelector(`[name=tpl][value="${t}"]`); if (r) r.checked = true; syncForm(); live(); }
+function syncForm() {
+  const t = f.tpl.value, l = L[lang], lim = LIM[t];
+  $('msgHint').textContent = l.msgHint[t]; count();
+  $('paperF').hidden = t !== 'letter';
+  const ph = $('photos'); ph.max = lim.p; if (+ph.value > lim.p) ph.value = lim.p; ph.disabled = !lim.p; $('pMinus').disabled = $('pPlus').disabled = !lim.p;
+  $('photosF').classList.toggle('off', !lim.p); $('photosHint').textContent = lim.p ? l.photosMax(lim.p) : l.photosNone;
+  for (const k of ['voice', 'pin']) { f.querySelectorAll(`[name=${k}]`).forEach(r => { r.disabled = !rich(t); if (!rich(t) && r.value === 'no') r.checked = true; });
+    $(k + 'F').classList.toggle('off', !rich(t)); $(k + 'Hint').textContent = rich(t) ? l[k + 'Hint'] : l.richOnly; }
+  $('dateLb').textContent = rich(t) ? l.dateRich : l.dateBasic; $('dateHint').textContent = rich(t) ? l.dateRichHint : l.dateBasicHint;
+}
+function count() { const t = f.tpl.value, n = [...$('msg').value].length, c = LIM[t].c;
+  $('cnt').textContent = `${n.toLocaleString('en-US')} / ${c.toLocaleString('en-US')}`; $('cntWrap').classList.toggle('over', n > c); return n > c ? n - c : 0; }
+let lt; function live() { clearTimeout(lt); lt = setTimeout(() => { show('sideHost', f.tpl.value, false); if (hosts.heroHost === f.tpl.value) show('heroHost', cur, false); }, 350); }
+['to', 'from', 'msg'].forEach(id => $(id).addEventListener('input', () => { count(); live(); }));
+f.addEventListener('change', e => { if (e.target.name === 'paper') live(); });
+$('pMinus').onclick = () => { $('photos').value = Math.max(0, +$('photos').value - 1); };
+$('pPlus').onclick = () => { $('photos').value = Math.min(+$('photos').max, +$('photos').value + 1); };
+$('photos').addEventListener('change', e => { const v = Math.round(+e.target.value) || 0; e.target.value = Math.max(0, Math.min(+e.target.max, v)); });
+$('replay').onclick = () => hero(true);
+$('orderThis').onclick = e => { e.preventDefault(); setTpl(cur); $('order').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => $('to').focus({ preventScroll: true }), 500); };
+
+function orderText() {
+  const l = L[lang], o = l.ot, t = f.tpl.value, msg = $('msg').value.trim(), occ = $('occ').value ? L[lang].occ[+$('occ').value] : o.none;
+  const lines = [o.head, '', `${o.tpl}: ${l.T[t].n} — ${money(PRICE[t])}`, `${o.to}: ${$('to').value.trim()}`, `${o.from}: ${$('from').value.trim()}`, `${o.occ}: ${occ}`,
+    `${rich(t) ? o.date : o.ready}: ${$('date').value || o.none}`];
+  if (t === 'letter') lines.push(`${o.paper}: ${l[f.paper.value]}`);
+  if (LIM[t].p) lines.push(`${o.photos}: ${$('photos').value}`);
+  if (rich(t)) lines.push(`${o.voice}: ${f.voice.value === 'yes' ? l.yes : l.no}`, `${o.pin}: ${f.pin.value === 'yes' ? l.yes : l.no}`);
+  lines.push(`Language / Хэл: ${lang === 'mn' ? 'Монгол' : 'English'}`, '', `${o.msg} (${[...msg].length}/${LIM[t].c}):`, msg || o.none, '');
+  if (+$('photos').value || f.voice.value === 'yes') lines.push(o.send);
+  lines.push(`${o.contact}: ${CONTACT}`);
+  return lines.join('\n');
+}
+$('copyBtn').onclick = async () => {
+  const st = $('status'), fb = $('fallback'), l = L[lang]; fb.style.display = 'none';
+  if (!$('to').value.trim() || !$('from').value.trim()) { st.textContent = l.missing; ($('to').value.trim() ? $('from') : $('to')).focus(); return; }
+  const over = count(); if (over) { st.textContent = l.over(over); $('msg').focus(); return; }
+  const txt = orderText();
+  try { await navigator.clipboard.writeText(txt); st.textContent = l.copied; }
+  catch { st.textContent = l.copyFail; fb.value = txt; fb.style.display = 'block'; fb.focus(); fb.select(); }
+};
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i]').forEach(e => { const v = L[lang][e.dataset.i]; if (typeof v === 'string') e.textContent = v; });
+  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
+  $('contact').textContent = CONTACT; $('contact2').textContent = CONTACT;
+  tabs(); formOpts(); syncForm(); hero(); cards(); live();
+}
+document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { lang = b.dataset.lang; try { localStorage.setItem('hairt-lang', lang); } catch {} applyLang(); });
+$('date').min = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
+applyLang();
+}
+</script>
+</body>
+</html>

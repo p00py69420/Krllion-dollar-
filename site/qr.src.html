@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Hairt QR cards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Caveat:wght@700&family=Lora:wght@400;600&family=Cormorant+Garamond:ital,wght@1,500&family=Spectral:wght@300;400&display=swap">
+<style>
+/* VOICE  a quiet workbench for one job: link in, printable card out.
+   IDEA   the card on the cutting mat, ready to print at A6.
+   PICTURE the card itself, drawn exactly as it will print.
+   COLOUR white bench, ink #23181D, crimson #8F1D35 for the one action; each card wears its template's colours.
+   TYPE   Manrope for the tool; the card uses its template's own lettering. */
+:root{color-scheme:light dark;--bg:light-dark(#FFFFFF,#171013);--ink:light-dark(#23181D,#F5ECEE);--soft:light-dark(#6E5A61,#BFAEB4);--line:light-dark(#E8DADF,#3A2A30);--field:light-dark(#fff,#201619);--mat:light-dark(#F4EEF0,#22171B);--red:#8F1D35}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+.top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:20px max(5vw,16px) 8px;max-width:1240px;margin:0 auto}
+.top h1{font:700 22px/1.2 Manrope,sans-serif;margin:0}.top p{margin:0;color:var(--soft);font-size:15px}
+.bench{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:clamp(20px,4vw,48px);max-width:1240px;margin:0 auto;padding:12px max(5vw,16px) 48px;align-items:start}
+.mat{background:var(--mat);border-radius:18px;padding:clamp(16px,3vw,36px);display:flex;justify-content:center}
+.mat canvas{width:min(100%,460px,calc((100svh - 140px) * 105 / 148));height:auto;aspect-ratio:105/148;box-shadow:0 18px 30px -16px rgba(40,10,20,.45);border-radius:3px;background:#fff}
+form{display:flex;flex-direction:column;gap:18px}
+label,legend{display:block;font-weight:700;font-size:15px;margin-bottom:6px;padding:0}
+fieldset{border:0;margin:0;padding:0}
+input[type=url],input[type=text]{width:100%;min-height:50px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--field);font:16px Manrope,sans-serif;color:inherit}
+input:focus-visible{outline:3px solid var(--red);outline-offset:1px;border-color:var(--red)}
+.hint{font-size:14px;color:var(--soft);margin:6px 0 0}.warn{color:#B4152E;font-weight:600}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.seg.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg label{position:relative;display:flex;align-items:center;justify-content:center;min-height:48px;margin:0;padding:6px;border:1.5px solid var(--line);border-radius:12px;font-weight:600;font-size:14px;cursor:pointer;text-align:center;line-height:1.2}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red);color:var(--red)}
+:root[data-theme=dark] .seg label:has(input:checked){color:#F2A3B3}
+.seg label:has(input:focus-visible){outline:3px solid var(--red);outline-offset:2px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.go{min-height:54px;border:0;border-radius:999px;background:var(--red);color:#fff;font:700 16px Manrope,sans-serif;cursor:pointer}
+.go:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+.status{min-height:1.5em;margin:0;font-weight:600}
+.saveimg{display:none}.saveimg img{width:100%;border-radius:4px;margin-top:8px}
+@media(max-width:820px){.bench{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:420px){.seg{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header class="top"><h1>Hairt QR cards</h1><p>Paste a message page link, check the card, download it as a print-ready A6 PNG (300 dpi).</p></header>
+<main class="bench">
+  <div class="mat"><canvas id="card" width="1240" height="1748" role="img" aria-label="Card preview"></canvas></div>
+  <form id="f" novalidate>
+    <div><label for="url">Message page link</label><input type="url" id="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://claude.ai/artifact/…">
+      <p class="hint" id="urlHint">The QR code updates as you type.</p></div>
+    <fieldset><legend>Card style</legend><div class="seg" id="style">
+      <label><input type="radio" name="tpl" value="note">Note</label><label><input type="radio" name="tpl" value="letter">Letter</label>
+      <label><input type="radio" name="tpl" value="keepsake" checked>Keepsake</label><label><input type="radio" name="tpl" value="heirloom">Heirloom</label></div></fieldset>
+    <fieldset><legend>Card wording</legend><div class="seg three">
+      <label><input type="radio" name="lang" value="both" checked>Both</label><label><input type="radio" name="lang" value="mn">Монгол</label><label><input type="radio" name="lang" value="en">English</label></div></fieldset>
+    <div class="two"><div><label for="name">Recipient's name</label><input type="text" id="name" maxlength="28" autocomplete="off"></div>
+      <div><label for="pin">PIN (if locked)</label><input type="text" id="pin" inputmode="numeric" maxlength="8" autocomplete="off"></div></div>
+    <button type="button" class="go" id="dl">Download card (PNG)</button>
+    <p class="status" id="status" role="status"></p>
+    <div class="saveimg" id="saveimg"><p class="hint">Downloads aren't available here. Press and hold (or right-click) the card image to save it.</p><img id="pngImg" alt="Card as PNG"></div>
+  </form>
+</main>
+<script>/*__CORE__*/</script>
+<script>/*__HELPERS__*/</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrious/4.0.2/qrious.min.js"></script>
+<script>
+{
+const H = window.HAIRT, $ = id => document.getElementById(id), f = $('f'), cv = $('card'), g = cv.getContext('2d');
+const W = 1240, HH = 1748; /* A6 at 300 dpi */
+const LINE = { en: 'Scan to open something written for you', mn: 'Танд зориулан бичсэн зүйлийг нээхийн тулд уншуулаарай' };
+const ST = {
+  note: { bg: '#F1DE9C', ink: '#1F3FA8', font: "700 {s}px Caveat", body: "700 {s}px Caveat", qr: '#1F3FA8' },
+  letter: { bg: '#FBF6EA', ink: '#1D4E9E', font: "700 {s}px Caveat", body: "400 {s}px Lora", qr: '#1D2433' },
+  keepsake: { bg: '#F3E1E4', ink: '#8E3B52', font: "italic 500 {s}px 'Cormorant Garamond'", body: "italic 500 {s}px 'Cormorant Garamond'", qr: '#5b2b3b' },
+  heirloom: { bg: '#14123A', ink: '#F5F3FF', font: "400 {s}px Spectral", body: "300 {s}px Spectral", qr: '#14123A', acc: '#E8A39B' }
+};
+const F = (tpl, s) => tpl.replace('{s}', s);
+const svgImg = svg => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); });
+/* Wrap text to a width, centred. Returns the y after the last line. */
+function para(text, y, size, font, color, maxW, lh = 1.25) {
+  g.font = F(font, size); g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+  const words = text.split(' '), lines = []; let line = '';
+  for (const w of words) { const t = line ? line + ' ' + w : w; if (g.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; }
+  if (line) lines.push(line);
+  lines.forEach((l, i) => g.fillText(l, W / 2, y + i * size * lh)); return y + lines.length * size * lh;
+}
+function rr(x, y, w, h, r) { g.beginPath(); g.roundRect(x, y, w, h, r); }
+function qrCanvas(url, color, px) {
+  if (!window.QRious) return null;
+  const c = document.createElement('canvas'); new QRious({ element: c, value: url || ' ', size: px, level: 'M', padding: 0, foreground: color, background: '#ffffff' }); return c;
+}
+let sprigImg, drawing = 0;
+async function draw() {
+  const my = ++drawing;
+  const tpl = f.tpl.value, s = ST[tpl], lang = f.lang.value, url = $('url').value.trim(), name = $('name').value.trim(), pin = $('pin').value.trim();
+  if (!sprigImg) sprigImg = await svgImg(H.sprig(7, 3));
+  try { await Promise.all(['700 40px Caveat', '400 40px Lora', "italic 500 40px 'Cormorant Garamond'", '400 40px Spectral', '300 40px Spectral'].map(x => document.fonts.load(x, 'ӨөҮү Aa'))); } catch {}
+  if (my !== drawing) return;
+  g.clearRect(0, 0, W, HH); g.fillStyle = s.bg; g.fillRect(0, 0, W, HH);
+  const Q = 480, qx = (W - Q) / 2;
+  /* --- per-template frame and art --- */
+  if (tpl === 'note') {
+    g.save(); g.translate(W / 2, 915); g.rotate(-0.015); g.shadowColor = 'rgba(90,60,0,.3)'; g.shadowBlur = 40; g.shadowOffsetY = 18;
+    g.fillStyle = '#fff'; g.fillRect(-470, -720, 940, 1450); g.restore();
+    const mg = g.createRadialGradient(W / 2 - 14, 200, 6, W / 2, 216, 60); mg.addColorStop(0, '#ff8a7d'); mg.addColorStop(.5, '#D2423A'); mg.addColorStop(1, '#9d2a24');
+    g.fillStyle = mg; g.beginPath(); g.arc(W / 2, 216, 58, 0, 7); g.fill();
+  } else if (tpl === 'letter') {
+    g.save(); g.beginPath(); g.rect(0, 0, W, HH); g.rect(60, 60, W - 120, HH - 120); g.clip('evenodd');
+    g.translate(W / 2, HH / 2); g.rotate(-Math.PI / 4); const cols = ['#C8102E', '#fff', '#1D4E9E', '#fff'], wds = [48, 24, 48, 24];
+    for (let x = -2200, k = 0; x < 2200; k++) { g.fillStyle = cols[k % 4]; g.fillRect(x, -2200, wds[k % 4], 4400); x += wds[k % 4]; }
+    g.restore();
+    g.fillStyle = '#C8102E'; g.fillRect(W - 300, 130, 150, 180); g.strokeStyle = '#fff'; g.lineWidth = 8; g.setLineDash([10, 10]); g.strokeRect(W - 304, 126, 158, 188); g.setLineDash([]);
+    g.font = '600 110px Lora'; g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(H.initial(name || 'H'), W - 225, 258);
+    g.font = '600 34px Lora'; g.fillStyle = '#1D4E9E'; g.textAlign = 'left'; g.fillText('Par avion  /  By air mail', 150, 220);
+  } else if (tpl === 'keepsake') {
+    g.strokeStyle = '#8E3B52'; g.lineWidth = 6; g.strokeRect(70, 70, W - 140, HH - 140); g.lineWidth = 2; g.strokeRect(92, 92, W - 184, HH - 184);
+    if (sprigImg) g.drawImage(sprigImg, W / 2 - 110, 140, 220, 366);
+  } else {
+    const r = (() => { let v = 11; return () => ((v = (v * 16807) % 2147483647) / 2147483647); })();
+    for (let k = 0; k < 220; k++) { g.globalAlpha = .25 + r() * .6; g.fillStyle = '#F5F3FF'; g.beginPath(); g.arc(r() * W, r() * HH, 1 + r() * 2.6, 0, 7); g.fill(); }
+    g.globalAlpha = 1; const p = H.starPos(8).map(([x, y]) => [W / 2 + (x - 50) * 6.4, 300 + (y - 50) * 4]);
+    g.strokeStyle = s.acc; g.lineWidth = 3; g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke();
+    p.forEach(([x, y], i) => { g.fillStyle = 'rgba(245,243,255,.2)'; g.beginPath(); g.arc(x, y, 20, 0, 7); g.fill(); g.fillStyle = '#F5F3FF'; g.beginPath(); g.arc(x, y, i % 3 ? 7 : 10, 0, 7); g.fill(); });
+    g.strokeStyle = s.acc; g.lineWidth = 3; g.strokeRect(60, 60, W - 120, HH - 120);
+  }
+  /* --- name --- */
+  const nameY = { note: 420, letter: 450, keepsake: 590, heirloom: 590 }[tpl];
+  if (name) para(name, nameY, tpl === 'note' ? 104 : 92, s.font, tpl === 'letter' ? '#1F3FA8' : s.ink, 900);
+  /* --- QR on a white quiet zone (kept white even on dark cards, for reliable scanning) --- */
+  const pad = 44, top = nameY + 56; g.fillStyle = '#fff'; rr(qx - pad, top, Q + pad * 2, Q + pad * 2, 24); g.fill();
+  const qc = qrCanvas(url, s.qr, Q);
+  if (qc) { g.imageSmoothingEnabled = false; g.drawImage(qc, qx, top + pad, Q, Q); g.imageSmoothingEnabled = true; }
+  else { g.fillStyle = '#999'; g.font = '600 36px Manrope'; g.textAlign = 'center'; g.fillText('QR library did not load', W / 2, top + pad + Q / 2); }
+  /* --- wording --- */
+  const bodyCol = tpl === 'heirloom' ? '#F5F3FF' : tpl === 'letter' ? '#1d2433' : s.ink;
+  const big = { note: 64, letter: 50, keepsake: 60, heirloom: 50 }[tpl], sm = { note: 48, letter: 38, keepsake: 46, heirloom: 38 }[tpl];
+  let y = top + Q + pad * 2 + big + 46;
+  if (lang === 'both') { y = para(LINE.mn, y, big, s.body, bodyCol, 900); y = para(LINE.en, y + 6, sm, s.body, tpl === 'heirloom' ? s.acc : bodyCol, 900); }
+  else y = para(LINE[lang], y, big, s.body, bodyCol, 900);
+  if (pin) { const lbl = lang === 'en' ? 'PIN' : lang === 'mn' ? 'ПИН' : 'ПИН / PIN';
+    g.font = '700 46px Manrope'; g.textAlign = 'center'; g.fillStyle = tpl === 'heirloom' ? s.acc : bodyCol;
+    g.fillText(`${lbl}  ${pin.split('').join(' ')}`, W / 2, y + 40); }
+  g.font = '500 30px Manrope'; g.textAlign = 'center'; g.fillStyle = tpl === 'heirloom' ? 'rgba(245,243,255,.6)' : 'rgba(0,0,0,.4)'; g.fillText('Хайрт', W / 2, HH - (tpl === 'letter' ? 96 : 118));
+}
+const check = () => { const u = $('url').value.trim(), h = $('urlHint');
+  if (!u) { h.textContent = 'The QR code updates as you type.'; h.className = 'hint'; return; }
+  const ok = /^https:\/\/\S+$/.test(u); h.textContent = ok ? `Encodes ${u.length} characters.` : 'That doesn’t look like a full link. It should start with https://'; h.className = ok ? 'hint' : 'hint warn'; };
+let t; f.addEventListener('input', () => { check(); clearTimeout(t); t = setTimeout(draw, 120); });
+let dl = null;
+$('dl').onclick = async () => {
+  const st = $('status'); st.textContent = '';
+  if (!/^https:\/\/\S+$/.test($('url').value.trim())) { st.textContent = 'Paste the message page link first.'; $('url').focus(); return; }
+  await draw();
+  const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+  const name = ($('name').value.trim() || 'card').replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase();
+  const fn = `hairt-${f.tpl.value}-${name}.png`;
+  if (dl) {
+    try { await dl.save({ filename: fn, data: blob }); st.textContent = 'Saved ' + fn + '. Print at 100% on A6 (105 × 148 mm).'; return; }
+    catch (e) { if (e && e.code === 'declined') { st.textContent = 'Download cancelled.'; return; } if (e && e.code === 'rate_limited') { st.textContent = 'One download is already waiting for you. Try again in a moment.'; return; } }
+  }
+  $('pngImg').src = URL.createObjectURL(blob); $('saveimg').style.display = 'block'; st.textContent = 'Card ready as an image below.';
+};
+$('url').value = 'https://claude.ai/artifact/44qryKwxdrKDM7NTZFx29T'; $('name').value = 'Сараа'; check(); draw();
+document.fonts && document.fonts.ready.then(draw);
+window.addEventListener('load', draw);
+(async () => { try { dl = window.claude && claude.use ? await claude.use('downloads') : null; } catch { dl = null; } })();
+}
+</script>
+</body>
+</html>
