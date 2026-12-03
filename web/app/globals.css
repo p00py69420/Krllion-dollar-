@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+/* Shop and editor tokens, taken from the marketplace design reference:
+   white canvas, ink #222222, one accent (CTAs, heart-save, selected states only), hairline #dddddd,
+   8px buttons, 14px cards, pill filters, 8px grid, a single shadow tier. Letters do NOT use these. */
+@theme {
+  --color-accent: #ff385c;
+  --color-accent-active: #e00b41;
+  --color-accent-disabled: #ffd1da;
+  --color-ink: #222222;
+  --color-body: #3f3f3f;
+  --color-muted: #6a6a6a;
+  --color-muted-soft: #929292;
+  --color-hairline: #dddddd;
+  --color-hairline-soft: #ebebeb;
+  --color-border-strong: #c1c1c1;
+  --color-canvas: #ffffff;
+  --color-surface-soft: #f7f7f7;
+  --color-surface-strong: #f2f2f2;
+  --color-error: #c13515;
+
+  --radius-btn: 8px;
+  --radius-card: 14px;
+  --radius-panel: 20px;
+  --radius-pill: 9999px;
+
+  --shadow-float: rgba(0, 0, 0, 0.02) 0 0 0 1px, rgba(0, 0, 0, 0.04) 0 2px 6px 0, rgba(0, 0, 0, 0.1) 0 4px 8px 0;
+
+  --font-sans: var(--font-inter), -apple-system, system-ui, Roboto, "Helvetica Neue", sans-serif;
+
+  --text-display-xl: 28px;
+  --text-display-xl--line-height: 1.43;
+  --text-display-lg: 22px;
+  --text-display-lg--line-height: 1.18;
+  --text-display-sm: 20px;
+  --text-display-sm--line-height: 1.2;
+  --text-title: 16px;
+  --text-title--line-height: 1.25;
+  --text-body: 16px;
+  --text-body--line-height: 1.5;
+  --text-small: 14px;
+  --text-small--line-height: 1.43;
+  --text-caption: 13px;
+  --text-caption--line-height: 1.23;
+  --text-badge: 11px;
+  --text-badge--line-height: 1.18;
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-sans); }
+  :focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
+  button { cursor: pointer; }
+}
+
+@layer components {
+  .btn-primary { @apply inline-flex items-center justify-center gap-2 h-12 px-6 rounded-btn bg-accent text-white text-body font-medium hover:bg-accent-active active:bg-accent-active disabled:bg-accent-disabled disabled:cursor-not-allowed; }
+  .btn-secondary { @apply inline-flex items-center justify-center gap-2 h-12 px-6 rounded-btn bg-canvas text-ink border border-ink text-body font-medium hover:bg-surface-soft disabled:opacity-50; }
+  .btn-text { @apply inline-flex items-center min-h-11 px-1 text-ink underline-offset-4 hover:underline font-medium; }
+  .pill { @apply inline-flex items-center h-11 px-4 rounded-pill border border-hairline bg-canvas text-small font-medium text-ink whitespace-nowrap hover:border-ink; }
+  .pill[aria-pressed="true"] { @apply border-2 border-accent px-[15px] bg-canvas text-ink; }
+  .field { @apply w-full h-14 px-3 rounded-btn border border-hairline bg-canvas text-body text-ink placeholder:text-muted focus:outline-none focus:border-2 focus:border-ink; }
+  .field-area { @apply w-full px-3 py-3 rounded-btn border border-hairline bg-canvas text-body text-ink placeholder:text-muted focus:outline-none focus:border-2 focus:border-ink; }
+  .label { @apply block text-small font-medium text-muted mb-2; }
+  .card { @apply rounded-card border border-hairline bg-canvas; }
+}

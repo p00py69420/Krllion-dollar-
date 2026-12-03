@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /l/
+Disallow: /letters
+Disallow: /create
+Disallow: /checkout
+Disallow: /admin
