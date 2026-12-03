@@ -27,7 +27,7 @@ export function ProductEditor({ product }: { product: KeepsakeProduct }) {
   const upload = async (file: File) => {
     setBusy(true); setMsg('Uploading…');
     const u = (await modelUploadUrl(p.id, file.name)) as { error?: string; signedUrl?: string; publicUrl?: string };
-    if (u.error || !u.signedUrl) { setBusy(false); setMsg(u.error); return; }
+    if (u.error || !u.signedUrl) { setBusy(false); setMsg(u.error ?? 'Upload failed'); return; }
     const ext = file.name.split('.').pop()?.toLowerCase();
     const ok = await uploadSigned(u.signedUrl!, new Blob([file], { type: ext === 'glb' ? 'model/gltf-binary' : 'application/octet-stream' }));
     setBusy(false);
