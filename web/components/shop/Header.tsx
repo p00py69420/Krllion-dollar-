@@ -1,12 +1,10 @@
 import Link from 'next/link';
-import { getUser } from '@/lib/supabase/server';
 import { getLang } from '@/lib/lang';
 import { t } from '@/lib/i18n';
 import { LangToggle } from './LangToggle';
 
 export async function Header() {
-  const [{ user }, lang] = await Promise.all([getUser(), getLang()]);
-  const d = t(lang);
+  const lang = await getLang();
   return (
     <header className="sticky top-0 z-30 bg-canvas border-b border-hairline">
       <div className="mx-auto max-w-[1280px] h-20 px-6 flex items-center justify-between gap-4">
@@ -15,12 +13,8 @@ export async function Header() {
           <span className="text-display-sm font-semibold tracking-[-0.18px]">Хайрт</span>
         </Link>
         <nav className="flex items-center gap-2">
+          <Link href="/find" className="btn-text px-2 text-small">{t(lang).findOrder}</Link>
           <LangToggle lang={lang} />
-          {user ? (
-            <Link href="/letters" className="btn-text px-3">{d.myLetters}</Link>
-          ) : (
-            <Link href="/login" className="btn-text px-3">{d.signIn}</Link>
-          )}
         </nav>
       </div>
     </header>

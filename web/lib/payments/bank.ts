@@ -2,31 +2,22 @@ import 'server-only';
 import { randomInt } from 'crypto';
 import type { PaymentProvider } from './provider';
 
-/**
- * Manual bank transfer. The customer transfers an exact, unique amount with the order code in the description;
- * an admin confirms it in /admin/orders. verifyPayment never says yes on its own.
- */
+/** Manual bank transfer: the customer transfers an exact, unique amount with the order code in the description.
+    An admin confirms it. verifyPayment never says yes by itself. */
 export const bankProvider: PaymentProvider = {
   name: 'bank',
   kind: 'manual',
-  async createPayment({ orderId }) {
-    return { providerRef: 'bank-' + orderId, data: {} };
-  },
-  async verifyPayment() {
-    return false;
-  }
+  async createPayment({ orderId }) { return { providerRef: 'bank-' + orderId, data: {} }; },
+  async verifyPayment() { return false; }
 };
 
-export const BANK_HOURS = 48;
-export const newOrderCode = () => 'HT-' + String(randomInt(1000, 10000));
-/** Base price plus 1–99₮, so each open transfer has its own amount. */
+// No 0/O/1/I, so a code read aloud or typed from a screenshot can't be misread.
+const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+export const newOrderCode = () => 'HT-' + Array.from({ length: 5 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
+/** Base price + 1–99₮, so every open transfer has its own amount. */
 export const uniqueAmount = (base: number) => base + randomInt(1, 100);
 
 export function bankDetails() {
   const name = process.env.BANK_NAME, account = process.env.BANK_ACCOUNT_NUMBER, holder = process.env.BANK_ACCOUNT_HOLDER;
   return name && account && holder ? { name, account, holder } : null;
 }
-export const messengerUrl = () => {
-  const u = process.env.MESSENGER_URL || '';
-  return /^https:\/\/(m\.me|www\.messenger\.com)\//.test(u) ? u : null;
-};

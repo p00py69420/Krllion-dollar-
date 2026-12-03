@@ -1,0 +1,38 @@
+{
+  "flowers": {
+    "rose": [
+      "/assets/flowers/rose-1.webp",
+      "/assets/flowers/rose-2.webp",
+      "/assets/flowers/rose-3.webp"
+    ],
+    "lily": [
+      "/assets/flowers/lily-1.webp",
+      "/assets/flowers/lily-2.webp"
+    ],
+    "peony": [
+      "/assets/flowers/peony-1.webp"
+    ],
+    "tulip": [
+      "/assets/flowers/tulip-drawn.webp"
+    ],
+    "lavender": [
+      "/assets/flowers/lavender-1.webp"
+    ]
+  },
+  "tables": {
+    "walnut": "/assets/table-walnut.webp",
+    "oak": "/assets/table-oak.webp"
+  },
+  "built": "2026-12-03T19:14:23.314Z",
+  "fallbacks": [
+    "rose-1",
+    "rose-2",
+    "rose-3",
+    "lily-1",
+    "lily-2",
+    "peony-1",
+    "lavender-1",
+    "table-oak",
+    "table-walnut"
+  ]
+}

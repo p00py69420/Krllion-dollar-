@@ -3,26 +3,29 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { Header } from '@/components/shop/Header';
 import { Footer } from '@/components/shop/Footer';
-import { getTemplate } from '@/lib/templates';
+import { templateBySlug } from '@/lib/server';
 import { getLang } from '@/lib/lang';
 import { t, money, templateName } from '@/lib/i18n';
 import { Demo } from './Demo';
+import { Start } from './Start';
+
+export const dynamic = 'force-dynamic';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const tpl = await getTemplate((await params).slug);
+  const tpl = await templateBySlug((await params).slug);
   return { title: tpl ? `${tpl.name_mn} / ${tpl.name_en}` : 'Хайрт' };
 }
 
 export default async function TemplatePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const [tpl, lang] = await Promise.all([getTemplate(slug), getLang()]);
+  const [tpl, lang] = await Promise.all([templateBySlug(slug), getLang()]);
   if (!tpl || !tpl.active) notFound();
   const d = t(lang);
   const f = tpl.features;
   const included = [
     d.charsN(tpl.max_chars),
     d.momentsN(tpl.max_moments),
-    ...(['photos', 'petals', 'place', 'song', 'password', 'countdown', 'voice', 'open_when', 'day_night', 'reply'] as const)
+    ...(['photos', 'place', 'song', 'petals', 'butterflies', 'password', 'countdown', 'voice', 'open_when', 'day_night', 'reply'] as const)
       .filter(k => (k === 'open_when' ? f.open_when > 0 : f[k]))
       .map(k => d.feature[k])
   ];
@@ -41,8 +44,7 @@ export default async function TemplatePage({ params }: { params: Promise<{ slug:
             <ul className="mt-2 divide-y divide-hairline-soft">
               {included.map(x => <li key={x} className="py-3 text-body">{x}</li>)}
             </ul>
-            <Link href={`/create/new?t=${tpl.slug}`} className="btn-primary w-full mt-6">{d.startWriting}</Link>
-            <p className="mt-3 text-caption text-muted text-center">{d.heroSub.split('. ').slice(-1)[0]}</p>
+            <Start slug={tpl.slug} lang={lang} />
           </aside>
         </div>
       </main>
