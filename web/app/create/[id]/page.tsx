@@ -4,7 +4,7 @@ import { Footer } from '@/components/shop/Footer';
 import { getLang } from '@/lib/lang';
 import { Editor } from './Editor';
 
-export const metadata: Metadata = { title: 'Хайрт', robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: { absolute: 'Хайрт' }, robots: { index: false, follow: false } };
 
 export default async function CreatePage({ params }: { params: Promise<{ id: string }> }) {
   const [{ id }, lang] = await Promise.all([params, getLang()]);

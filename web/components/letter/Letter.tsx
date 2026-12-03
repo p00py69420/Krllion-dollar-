@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { createPortal } from 'react-dom';
 import gsap from 'gsap';
 import type { Flower, LetterView, MomentView } from '@/lib/types';
 import { PAPER_HEX } from '@/lib/types';
@@ -376,6 +377,7 @@ function MomentSheet({ m, T, lang, from, rot, onClose }: { m: MomentView; T: Let
 
 /** A card lifted off the table: the panel grows out of the card that was tapped. */
 export function Sheet({ children, onClose, T, label, from, rot }: { children: React.ReactNode; onClose: () => void; T: LetterText; label: string; from: DOMRect | null; rot: number }) {
+  const [theme] = useState(() => { const h = document.querySelector('.hl'); return h ? `hl-sheet-host ${[...h.classList].filter(c => c.startsWith('hl-t-')).join(' ')}` : ''; });
   const ref = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -391,14 +393,16 @@ export function Sheet({ children, onClose, T, label, from, rot }: { children: Re
     document.addEventListener('keydown', k);
     return () => { document.removeEventListener('keydown', k); prev?.focus?.({ preventScroll: true }); };
   }, [onClose]);
-  return (
-    <div className="hl-sheet" ref={ref}>
+  // Portalled to <body> so it sits above everything on the page (bars, ribbons), not just the letter.
+  return createPortal(
+    <div className={`hl-sheet ${theme}`} ref={ref}>
       <div className="hl-sheet-back" onClick={onClose} />
       <div className="hl-sheet-panel" ref={panel} role="dialog" aria-modal="true" aria-label={label}>
         <button type="button" className="hl-close" onClick={onClose}>{T.close}</button>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
