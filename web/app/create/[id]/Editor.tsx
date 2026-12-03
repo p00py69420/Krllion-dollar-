@@ -11,6 +11,8 @@ import { resizePhoto, audioDuration } from '@/lib/media';
 import { api, draftKey, rememberOrder, touchDraft, uploadSigned } from '@/lib/client';
 import { FLOWER_IMAGES } from '@/lib/assets';
 import { Choice } from '@/app/templates/[slug]/Demo';
+import { KeepsakeStep, type KeepsakePick } from '@/components/keepsake/KeepsakeStep';
+import { defaultNames } from '@/lib/keepsake-shared';
 
 const MapView = dynamic(() => import('@/components/letter/MapView').then(m => m.MapView), { ssr: false, loading: () => <div className="h-[200px] rounded-btn bg-surface-strong" /> });
 
@@ -101,7 +103,7 @@ export function Editor({ id, lang }: { id: string; lang: Lang }) {
         {step === 'letter' && <LetterStep {...props} />}
         {step === 'moments' && <MomentsStep {...props} id={id} editKey={key} urls={urls} setUrls={setUrls} />}
         {step === 'extras' && <ExtrasStep {...props} id={id} editKey={key} draft={data.draft} urls={urls} setUrls={setUrls} />}
-        {step === 'preview' && <OrderStep d={d} id={id} editKey={key} lang={lang} tpl={tpl} flush={flush} onDone={(secret, code) => { rememberOrder(secret, code); router.push(`/o/${secret}`); }} />}
+        {step === 'preview' && <Checkout d={d} id={id} editKey={key} lang={lang} tpl={tpl} names={defaultNames(c.signature, c.recipient)} flush={flush} onDone={(secret, code) => { rememberOrder(secret, code); router.push(`/o/${secret}`); }} />}
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-hairline bg-canvas">
@@ -389,8 +391,19 @@ function ExtrasStep({ d, c, tpl, edit, upgradeFor, changeTemplate, lang, id, edi
   );
 }
 
+type CheckoutProps = { d: Dict; id: string; editKey: string; lang: Lang; tpl: Template; flush: () => Promise<boolean>; onDone: (secret: string, code: string) => void };
+
+/** After the preview: the optional 3D keepsake step, then "Get my letter". */
+export function Checkout(props: CheckoutProps & { names: string }) {
+  const [stage, setStage] = useState<'keepsake' | 'order'>('keepsake');
+  const [pick, setPick] = useState<KeepsakePick | null>(null);
+  return stage === 'keepsake'
+    ? <div className="card p-5"><KeepsakeStep id={props.id} editKey={props.editKey} lang={props.lang} defaultNames={props.names} initial={pick} onDone={p => { setPick(p); setStage('order'); }} /></div>
+    : <OrderStep {...props} keepsake={pick} onBack={() => setStage('keepsake')} />;
+}
+
 /** "Get my letter": name, phone (8 digits), optional email → the private order page. */
-export function OrderStep({ d, id, editKey, lang, tpl, flush, onDone }: { d: Dict; id: string; editKey: string; lang: Lang; tpl: Template; flush: () => Promise<boolean>; onDone: (secret: string, code: string) => void }) {
+export function OrderStep({ d, id, editKey, lang, tpl, flush, onDone, keepsake, onBack }: CheckoutProps & { keepsake: KeepsakePick | null; onBack: () => void }) {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
@@ -403,11 +416,11 @@ export function OrderStep({ d, id, editKey, lang, tpl, flush, onDone }: { d: Dic
     if (local.length) { setErrs(local); return; }
     setBusy(true); setErrs([]);
     if (!(await flush())) { setBusy(false); setErrs([d.saveFailed]); return; }
-    const r = await api<{ secret: string; code: string; problems?: string[] }>(`/api/drafts/${id}/order`, { method: 'POST', editKey, json: { name, phone, email, lang } });
+    const r = await api<{ secret: string; code: string; problems?: string[] }>(`/api/drafts/${id}/order`, { method: 'POST', editKey, json: { name, phone, email, lang, keepsake: keepsake?.choice ?? null } });
     setBusy(false);
     if (r.ok) return onDone(r.data.secret, r.data.code);
     const e2 = r.data.error;
-    setErrs(e2 === 'content' ? r.data.problems ?? [] : e2 === 'open' ? [d.openOrder(String((r.data as { code?: string }).code))] : e2 === 'phone' ? [d.phoneBad] : e2 === 'rate' ? [d.tooMany] : r.status === 0 ? [d.network] : [d.errBody]);
+    setErrs(e2 === 'content' ? r.data.problems ?? [] : e2 === 'open' ? [d.openOrder(String((r.data as { code?: string }).code))] : e2 === 'phone' ? [d.phoneBad] : e2 === 'keepsake_names' ? [d.ksNamesBad] : e2 === 'keepsake_delivery' ? [d.ksDeliveryBad] : e2 === 'rate' ? [d.tooMany] : r.status === 0 ? [d.network] : [d.errBody]);
   };
   const saved = useMemo(() => { try { return JSON.parse(localStorage.getItem('hairt:me') || '{}'); } catch { return {}; } }, []);
   useEffect(() => { if (saved.name) setName(saved.name); if (saved.phone) setPhone(saved.phone); }, [saved]);
@@ -417,7 +430,15 @@ export function OrderStep({ d, id, editKey, lang, tpl, flush, onDone }: { d: Dic
       <div>
         <h2 className="text-display-sm font-semibold">{d.getLetter}</h2>
         <p className="mt-1 text-small text-muted">{d.getLetterSub}</p>
-        <p className="mt-2 text-title font-semibold">{templateName(tpl, lang)} · {money(tpl.price_mnt)}</p>
+        {keepsake ? (
+          <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-small">
+            <dt>{d.ksLetter}: {templateName(tpl, lang)}</dt><dd className="text-right">{money(tpl.price_mnt)}</dd>
+            <dt>{d.ksItem}: {lang === 'en' ? keepsake.product.name_en : keepsake.product.name_mn} · {keepsake.choice.names}</dt><dd className="text-right">{money(keepsake.keepsakeMnt)}</dd>
+            <dt>{d.ksShip}: {keepsake.choice.delivery.method === 'delivery' ? d.ksDeliver : d.ksPickup}</dt><dd className="text-right">{money(keepsake.deliveryMnt)}</dd>
+            <dt className="font-semibold border-t border-hairline pt-1">{d.ksTotal}</dt><dd className="text-right font-semibold border-t border-hairline pt-1">{money(tpl.price_mnt + keepsake.keepsakeMnt + keepsake.deliveryMnt)}</dd>
+          </dl>
+        ) : <p className="mt-2 text-title font-semibold">{templateName(tpl, lang)} · {money(tpl.price_mnt)}</p>}
+        <button type="button" className="btn-text text-small mt-1" onClick={onBack}>← {d.ksTitle}</button>
       </div>
       <div><label className="label" htmlFor="nm">{d.yourName}</label><input id="nm" className="field" autoComplete="name" value={name} maxLength={80} onChange={e => setName(e.target.value)} /></div>
       <div>

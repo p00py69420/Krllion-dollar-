@@ -140,11 +140,36 @@
       "name": "OpenStreetMap map tiles",
       "url": "https://www.openstreetmap.org/copyright",
       "license": "© OpenStreetMap contributors, ODbL"
+    },
+    {
+      "name": "three.js",
+      "url": "https://github.com/mrdoob/three.js",
+      "license": "MIT"
+    },
+    {
+      "name": "React Three Fiber",
+      "url": "https://github.com/pmndrs/react-three-fiber",
+      "license": "MIT"
+    },
+    {
+      "name": "drei",
+      "url": "https://github.com/pmndrs/drei",
+      "license": "MIT"
+    },
+    {
+      "name": "DejaVu Sans Bold (converted to public/fonts/keepsake-names.typeface.json for 3D-printed names)",
+      "url": "https://dejavu-fonts.github.io/License.html",
+      "license": "Bitstream Vera license + public-domain changes (free to use, modify, redistribute)"
     }
   ],
   "original": [
     {
       "name": "Wax seal, envelope, gold corner ornaments, candle, butterflies, petals, drawn tulip",
+      "url": "Drawn in code for Хайрт",
+      "license": "Original work"
+    },
+    {
+      "name": "Placeholder keepsake plaque (3D)",
       "url": "Drawn in code for Хайрт",
       "license": "Original work"
     }

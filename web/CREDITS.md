@@ -41,6 +41,12 @@ Every image and library used by Хайрт, with its source and license. Only CC
 - [Inter, Lora, Caveat, Cormorant Garamond](https://fonts.google.com): SIL Open Font License 1.1
 - [OpenStreetMap map tiles](https://www.openstreetmap.org/copyright): © OpenStreetMap contributors, ODbL
 
+## 3D keepsake
+
+- [three.js](https://github.com/mrdoob/three.js), [React Three Fiber](https://github.com/pmndrs/react-three-fiber), [drei](https://github.com/pmndrs/drei): MIT
+- public/fonts/keepsake-names.typeface.json: converted from DejaVu Sans Bold ([license](https://dejavu-fonts.github.io/License.html): Bitstream Vera license with public-domain changes). Includes Mongolian Cyrillic Ө Ү and ♥.
+- Placeholder plaque: drawn in code for Хайрт (original work).
+
 ## Not used
 
 - No Lottie files are shipped: the seal crack, butterflies and candle are drawn in SVG and animated with GSAP/CSS instead.

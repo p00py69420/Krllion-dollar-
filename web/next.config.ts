@@ -14,6 +14,7 @@ const nextConfig: NextConfig = {
       { source: '/:path*', headers: [{ key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' }, { key: 'X-Content-Type-Options', value: 'nosniff' }, { key: 'X-Frame-Options', value: 'SAMEORIGIN' }] },
       { source: '/l/:path*', headers: privateHeaders },
       { source: '/o/:path*', headers: privateHeaders },
+      { source: '/q/:path*', headers: privateHeaders },
       { source: '/api/:path*', headers: privateHeaders },
       { source: '/admin/:path*', headers: privateHeaders },
       { source: '/admin', headers: privateHeaders },

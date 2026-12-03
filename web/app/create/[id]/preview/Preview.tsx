@@ -8,7 +8,8 @@ import { clampToTemplate } from '@/lib/content';
 import { api, draftKey, rememberOrder } from '@/lib/client';
 import { Letter } from '@/components/letter/Letter';
 import { Messenger } from '@/components/shop/Messenger';
-import { OrderStep } from '../Editor';
+import { Checkout } from '../Editor';
+import { defaultNames } from '@/lib/keepsake-shared';
 
 type Data = { draft: { template_id: string; content: DraftContent; voicePath: string | null }; templates: Template[]; urls: Record<string, string> };
 
@@ -52,7 +53,7 @@ export function Preview({ id, lang, messenger }: { id: string; lang: Lang; messe
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50" onClick={e => { if (e.target === e.currentTarget) setForm(false); }}>
           <div className="w-full max-w-[520px] max-h-[92dvh] overflow-auto bg-canvas rounded-t-panel sm:rounded-panel p-4">
             <button type="button" className="btn-text ml-auto block" onClick={() => setForm(false)}>{d.back}</button>
-            <OrderStep d={d} id={id} editKey={key} lang={lang} tpl={tpl} flush={async () => true} onDone={(secret, code) => { rememberOrder(secret, code); router.push(`/o/${secret}`); }} />
+            <Checkout d={d} id={id} editKey={key} lang={lang} tpl={tpl} names={defaultNames(c.signature, c.recipient)} flush={async () => true} onDone={(secret, code) => { rememberOrder(secret, code); router.push(`/o/${secret}`); }} />
           </div>
         </div>
       )}
