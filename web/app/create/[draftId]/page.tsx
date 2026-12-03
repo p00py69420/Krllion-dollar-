@@ -21,7 +21,7 @@ export default async function EditLetter({ params }: { params: Promise<{ draftId
     getLang()
   ]);
   if (!letter) notFound();
-  const l = letter as LetterRow;
+  const l = letter as unknown as LetterRow;
   const ms = (moments ?? []) as MomentRow[];
   const paths = [...ms.map(m => m.photo_path).filter((p): p is string => !!p), ...(l.voice_path ? [l.voice_path] : [])];
   const urls: Record<string, string> = {};
