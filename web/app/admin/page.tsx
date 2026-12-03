@@ -12,7 +12,7 @@ const TABS: OrderStatus[] = ['payment_claimed', 'awaiting_payment', 'paid', 'rej
 const d = dict.mn;
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ s?: string }> }) {
-  if (!adminConfigured()) return <Shell><h1 className="text-display-lg font-semibold">Admin is not set up</h1><p className="mt-2 text-body">Set ADMIN_PASSWORD_HASH and ADMIN_SESSION_SECRET in Vercel. <Link className="underline" href="/admin/setup">Make a password hash</Link>.</p></Shell>;
+  if (!adminConfigured()) return <Shell><h1 className="text-display-lg font-semibold">Admin is not set up</h1><p className="mt-2 text-body"><Link className="underline" href="/admin/setup">Make a password hash</Link>, paste it into ADMIN_PASSWORD_HASH in Vercel, then redeploy.</p></Shell>;
   if (!(await isAdmin())) return <Shell><h1 className="text-display-lg font-semibold">Хайрт admin</h1><Login /></Shell>;
 
   const s = TABS.includes((await searchParams).s as OrderStatus) ? ((await searchParams).s as OrderStatus) : 'payment_claimed';
