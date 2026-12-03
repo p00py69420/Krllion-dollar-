@@ -1,34 +1,34 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { Flower, Lang, Light, LetterView } from '@/lib/types';
+import type { Flower, Lang, Light, LetterView, Table } from '@/lib/types';
 import { letterText } from '@/lib/i18n';
-import { LetterExperience } from '@/components/letter/LetterExperience';
-import { FlowerBed } from '@/components/letter/Flowers';
+import { Letter, Bouquet } from '@/components/letter/Letter';
+import { FLOWER_IMAGES, TABLE_IMAGES } from '@/lib/assets';
 
-export function GateShell({ children, light, slug, lang = 'mn', flower = 'steppe' }: { children: React.ReactNode; light: Light; slug: string; lang?: Lang; flower?: Flower }) {
+/** The same table and flowers around a small card: used for the password, countdown and invalid-link pages. */
+export function GateShell({ children, flower, table, light, lang = 'mn' }: { children: React.ReactNode; flower: Flower; table: Table; light: Light; lang?: Lang }) {
   return (
-    <div className={`hx hx-t-${slug} hx-${light}`} lang={lang}>
-      <div className="hx-sky" aria-hidden="true"><div className={`hx-sky-base hx-sky-${light}`} /></div>
-      <main className="hx-stage"><div className="hx-gate">{children}</div></main>
-      <FlowerBed flower={flower} width={1200} className="hx-bed-wide" />
-      <FlowerBed flower={flower} width={420} className="hx-bed-narrow" />
-    </div>
+    <main className={`hl hl-${light} hl-tb-${table} is-ready`} lang={lang}>
+      <div className="hl-table" style={{ backgroundImage: `url(${TABLE_IMAGES[table]})` }} aria-hidden="true" />
+      <div className="hl-light" aria-hidden="true" />
+      <Bouquet images={FLOWER_IMAGES[flower]} extra={FLOWER_IMAGES.lavender} className="hl-bq hl-bq-a" seed={1} />
+      <Bouquet images={FLOWER_IMAGES[flower]} extra={FLOWER_IMAGES.lavender} className="hl-bq hl-bq-b" seed={2} />
+      <div className="hl-stage"><div className="hl-gate">{children}</div></div>
+    </main>
   );
 }
 
 export function RecipientLetter({ view, token, storageKey }: { view: LetterView; token: string; storageKey: string }) {
   return (
-    <main lang={view.lang}>
-      <LetterExperience
-        view={view}
-        mode="live"
-        storageKey={storageKey}
+    <main>
+      <Letter view={view} mode="live" storageKey={storageKey}
         onReply={async body => {
-          const r = await fetch('/api/l/reply', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token, body }) });
-          return r.ok;
-        }}
-      />
+          try {
+            const r = await fetch('/api/l/reply', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token, body }) });
+            return r.ok;
+          } catch { return false; }
+        }} />
     </main>
   );
 }
@@ -40,21 +40,19 @@ export function PasswordGate({ token, lang }: { token: string; lang: Lang }) {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   return (
-    <form
-      onSubmit={async e => {
-        e.preventDefault();
-        if (!pw) return;
-        setBusy(true);
-        setErr('');
-        const r = await fetch('/api/l/unlock', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token, password: pw }) });
-        setBusy(false);
-        if (r.ok) { router.refresh(); return; }
-        setPw('');
-        setErr(r.status === 429 ? T.tooMany : T.wrongPassword);
-      }}
-    >
-      <label htmlFor="hx-pw">{T.enterPassword}</label>
-      <input id="hx-pw" type="password" autoComplete="off" value={pw} onChange={e => setPw(e.target.value)} autoFocus />
+    <form onSubmit={async e => {
+      e.preventDefault();
+      if (!pw) return;
+      setBusy(true); setErr('');
+      let status = 0;
+      try { status = (await fetch('/api/l/unlock', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token, password: pw }) })).status; } catch { /* offline */ }
+      setBusy(false);
+      if (status === 200) { router.refresh(); return; }
+      setPw('');
+      setErr(status === 429 ? T.tooMany : T.wrongPassword);
+    }}>
+      <label htmlFor="hl-pw">{T.enterPassword}</label>
+      <input id="hl-pw" type="password" autoComplete="off" value={pw} onChange={e => setPw(e.target.value)} autoFocus />
       <button type="submit" disabled={busy || !pw}>{busy ? T.opening : T.open}</button>
       <p className="err" role="alert">{err}</p>
     </form>
@@ -81,7 +79,7 @@ export function Countdown({ at, lang }: { at: string; lang: Lang }) {
   return (
     <>
       <h1>{T.opensIn}</h1>
-      <div className="hx-cd" role="timer" aria-live="off">
+      <div className="hl-cd" role="timer" aria-live="off">
         {v.map((x, i) => (<div key={i}><b>{now === null ? '–' : x}</b><span>{labels[i]}</span></div>))}
       </div>
     </>

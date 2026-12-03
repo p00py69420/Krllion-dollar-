@@ -1,9 +1,12 @@
 import { Header } from '@/components/shop/Header';
 import { Footer } from '@/components/shop/Footer';
 import { Gallery } from '@/components/shop/Gallery';
-import { listTemplates } from '@/lib/templates';
+import { MyDrafts } from '@/components/shop/MyDrafts';
+import { listTemplates } from '@/lib/server';
 import { getLang } from '@/lib/lang';
 import { t } from '@/lib/i18n';
+
+export const dynamic = 'force-dynamic';
 
 export default async function Home() {
   const [templates, lang] = await Promise.all([listTemplates(), getLang()]);
@@ -17,7 +20,7 @@ export default async function Home() {
           <p className="mt-1 mb-6 text-body text-muted max-w-[60ch]">{d.heroSub}</p>
           <Gallery templates={templates} lang={lang} />
         </section>
-
+        <MyDrafts title={d.myDrafts} cont={d.continueDraft} ordersTitle={d.orderCode} />
         <section className="py-16 border-t border-hairline" aria-labelledby="how">
           <h2 id="how" className="text-display-sm font-semibold">{d.howTitle}</h2>
           <ol className="mt-6 grid gap-6 sm:grid-cols-3">
@@ -29,7 +32,6 @@ export default async function Home() {
             ))}
           </ol>
         </section>
-
         <section className="py-16 border-t border-hairline grid gap-4 sm:grid-cols-[1fr_2fr]" aria-labelledby="priv">
           <h2 id="priv" className="text-display-sm font-semibold">{d.privacyTitle}</h2>
           <p className="text-body text-body max-w-[60ch]">{d.privacyBody}</p>

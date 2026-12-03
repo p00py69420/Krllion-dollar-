@@ -1,70 +1,79 @@
-import { redirect } from 'next/navigation';
-import { revalidatePath } from 'next/cache';
-import { Header } from '@/components/shop/Header';
-import { getUser } from '@/lib/supabase/server';
-import { getLang } from '@/lib/lang';
-import { t, money } from '@/lib/i18n';
-import type { Template } from '@/lib/types';
+import Link from 'next/link';
+import { adminConfigured, isAdmin } from '@/lib/admin-auth';
+import { db, signedUrls } from '@/lib/server';
+import { expireStale, letterTokenOf, type OrderRow, type OrderStatus } from '@/lib/orders';
+import { letterUrl } from '@/lib/token';
+import { money, dict } from '@/lib/i18n';
+import { Login } from './Login';
+import { logout, markPaidAction, rejectAction, regenerateAction, revokeAction } from './actions';
 
-export const metadata = { title: 'Admin', robots: { index: false } };
 export const dynamic = 'force-dynamic';
+const TABS: OrderStatus[] = ['payment_claimed', 'awaiting_payment', 'paid', 'rejected', 'expired'];
+const d = dict.mn;
 
-/** Prices and limits live in the templates table. Only profiles with is_admin can change them (RLS enforces it too). */
-export default async function Admin() {
-  const { supabase, user } = await getUser();
-  if (!user) redirect('/login?next=/admin');
-  const d = t(await getLang());
-  const { data: prof } = await supabase.from('profiles').select('is_admin').eq('id', user.id).maybeSingle();
-  if (!prof?.is_admin) return (<><Header /><main className="mx-auto max-w-[720px] px-6 py-12"><p>{d.notAdmin}</p></main></>);
-  const { data } = await supabase.from('templates').select('*').order('sort');
-  const templates = (data ?? []) as Template[];
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ s?: string }> }) {
+  if (!adminConfigured()) return <Shell><h1 className="text-display-lg font-semibold">Admin is not set up</h1><p className="mt-2 text-body">Set ADMIN_PASSWORD_HASH and ADMIN_SESSION_SECRET in Vercel. <Link className="underline" href="/admin/setup">Make a password hash</Link>.</p></Shell>;
+  if (!(await isAdmin())) return <Shell><h1 className="text-display-lg font-semibold">Хайрт admin</h1><Login /></Shell>;
 
-  async function update(formData: FormData) {
-    'use server';
-    const { supabase } = await getUser();
-    const id = String(formData.get('id'));
-    const num = (k: string) => Math.max(0, Math.round(Number(formData.get(k)) || 0));
-    await supabase.from('templates').update({
-      price_mnt: num('price_mnt'), max_chars: Math.max(1, num('max_chars')), max_moments: num('max_moments'),
-      active: formData.get('active') === 'on', updated_at: new Date().toISOString()
-    }).eq('id', id);
-    revalidatePath('/admin');
-    revalidatePath('/');
-  }
+  const s = TABS.includes((await searchParams).s as OrderStatus) ? ((await searchParams).s as OrderStatus) : 'payment_claimed';
+  await expireStale();
+  const [{ data }, counts, { data: tpls }] = await Promise.all([
+    db().from('orders').select('*').eq('status', s).order('created_at', { ascending: false }).limit(100),
+    Promise.all(TABS.map(async st => (await db().from('orders').select('id', { count: 'exact', head: true }).eq('status', st)).count ?? 0)),
+    db().from('templates').select('id, name_en')
+  ]);
+  const orders = (data ?? []) as OrderRow[];
+  const shots = await signedUrls(orders.map(o => o.screenshot_path ?? ''), 600);
+  const tname = Object.fromEntries((tpls ?? []).map(x => [x.id, x.name_en]));
+  const { data: replies } = await db().from('replies').select('order_id, body').in('order_id', orders.map(o => o.id).concat('00000000-0000-0000-0000-000000000000'));
+  const replyOf = Object.fromEntries((replies ?? []).map(r => [r.order_id, r.body]));
 
   return (
-    <>
-      <Header />
-      <main className="mx-auto max-w-[960px] px-6 py-10">
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h1 className="text-display-xl font-bold">{d.adminTitle}</h1>
-          <a href="/admin/orders" className="btn-primary">{d.ordersTitle}</a>
-        </div>
-        <ul className="mt-6 flex flex-col gap-4">
-          {templates.map(tp => (
-            <li key={tp.id} className="card p-5">
-              <form action={update} className="grid items-end gap-4 sm:grid-cols-[1.2fr_1fr_1fr_1fr_auto_auto]">
-                <input type="hidden" name="id" value={tp.id} />
-                <div><p className="text-title font-semibold">{tp.name_mn} / {tp.name_en}</p><p className="text-caption text-muted">{money(tp.price_mnt)}</p></div>
-                <Num name="price_mnt" label={d.price} value={tp.price_mnt} />
-                <Num name="max_chars" label={d.maxChars} value={tp.max_chars} />
-                <Num name="max_moments" label={d.maxMoments} value={tp.max_moments} />
-                <label className="flex h-14 items-center gap-2 text-small"><input type="checkbox" name="active" defaultChecked={tp.active} className="h-5 w-5 accent-[#222]" />{d.active}</label>
-                <button type="submit" className="btn-primary">{d.save}</button>
-              </form>
-            </li>
-          ))}
+    <Shell wide>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-display-lg font-semibold">{d.ordersTitle}</h1>
+        <div className="flex gap-2"><Link href="/admin/templates" className="btn-secondary h-11">{d.templatesTitle}</Link><form action={logout}><button className="btn-text">{d.signOut}</button></form></div>
+      </div>
+      <nav className="mt-4 flex gap-2 overflow-x-auto pb-2">
+        {TABS.map((st, i) => <Link key={st} href={`/admin?s=${st}`} className="pill" aria-pressed={st === s}>{d.orderStatus[st]} ({counts[i]})</Link>)}
+      </nav>
+      {orders.length === 0 ? <p className="mt-8 text-body text-muted">{d.noOrders}</p> : (
+        <ul className="mt-4 grid gap-4">
+          {orders.map(o => {
+            const tok = o.status === 'paid' ? letterTokenOf(o) : null;
+            return (
+              <li key={o.id} className="card p-4 grid gap-3 sm:grid-cols-[1fr_200px]">
+                <div className="grid gap-1 text-small">
+                  <p className="text-display-sm font-semibold">{o.code} · {money(o.amount_mnt)}</p>
+                  <p>{tname[o.template_id] ?? '—'} · {o.customer_name} · <a className="underline" href={`tel:${o.phone}`}>{o.phone}</a>{o.email ? ` · ${o.email}` : ''}</p>
+                  <p className="text-muted">Created {fmt(o.created_at)}{o.claimed_at ? ` · claimed ${fmt(o.claimed_at)}` : ''}{o.paid_at ? ` · paid ${fmt(o.paid_at)}` : ''}{o.opened_at ? ` · opened ${fmt(o.opened_at)}` : ''}</p>
+                  {o.reject_reason && <p>Reason: {o.reject_reason}</p>}
+                  {tok && <p className="break-all">Link: <a className="underline" href={letterUrl(tok)} target="_blank" rel="noreferrer">{letterUrl(tok)}</a></p>}
+                  {o.status === 'paid' && !tok && <p className="text-error">Link is off.</p>}
+                  {replyOf[o.id] && <p className="rounded-btn bg-surface-soft p-2">Reply: {replyOf[o.id]}</p>}
+                  {(o.status === 'awaiting_payment' || o.status === 'payment_claimed') && (
+                    <div className="mt-2 flex flex-wrap gap-2 items-start">
+                      <form action={markPaidAction}><input type="hidden" name="id" value={o.id} /><button className="btn-primary h-11">{d.markPaid}</button></form>
+                      <form action={rejectAction} className="flex gap-2"><input type="hidden" name="id" value={o.id} /><input name="reason" className="field h-11 w-56" placeholder={d.rejectReasonPh} /><button className="btn-secondary h-11">{d.reject}</button></form>
+                    </div>
+                  )}
+                  {o.status === 'paid' && (
+                    <div className="mt-2 flex gap-2">
+                      <form action={regenerateAction}><input type="hidden" name="id" value={o.id} /><button className="btn-secondary h-11">{d.regenerate}</button></form>
+                      {tok && <form action={revokeAction}><input type="hidden" name="id" value={o.id} /><button className="btn-text text-error">{d.revoke}</button></form>}
+                    </div>
+                  )}
+                </div>
+                <div>{o.screenshot_path && shots[o.screenshot_path] ? <a href={shots[o.screenshot_path]} target="_blank" rel="noreferrer"><img src={shots[o.screenshot_path]} alt="Transfer screenshot" className="w-full rounded-btn border border-hairline" /></a> : <p className="text-caption text-muted">{d.noScreenshot}</p>}</div>
+              </li>
+            );
+          })}
         </ul>
-      </main>
-    </>
+      )}
+    </Shell>
   );
 }
-
-function Num({ name, label, value }: { name: string; label: string; value: number }) {
-  return (
-    <div>
-      <label htmlFor={name + value} className="label">{label}</label>
-      <input id={name + value} name={name} type="number" min={0} step={1} defaultValue={value} className="field" />
-    </div>
-  );
+const fmt = (s: string) => new Date(s).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ulaanbaatar' });
+function Shell({ children, wide }: { children: React.ReactNode; wide?: boolean }) {
+  return <main className={`mx-auto ${wide ? 'max-w-[1000px]' : 'max-w-[420px]'} px-4 py-10`}>{children}</main>;
 }

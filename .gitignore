@@ -9,3 +9,5 @@ node_modules/
 *.tsbuildinfo
 .env
 .env*.local
+public/assets/
+.tmp/

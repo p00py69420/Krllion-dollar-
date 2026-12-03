@@ -50,7 +50,7 @@ export function Gallery({ templates, lang }: { templates: Template[]; lang: Lang
               <li key={tp.id} className="relative">
                 <Link href={`/templates/${tp.slug}`} className="group block rounded-card focus-visible:outline-offset-4">
                   <div className="relative aspect-square overflow-hidden rounded-card bg-surface-soft">
-                    <CardArt slug={tp.slug} {...look} name={lang === 'en' ? 'Saraa' : 'Сараа'} />
+                    <CardArt slug={tp.slug} look={look} name={lang === 'en' ? 'Saraa' : 'Сараа'} />
                     {tp.features.reply && <span className="absolute left-3 top-3 rounded-pill bg-canvas px-[10px] py-1 text-badge font-semibold shadow-float">{d.feature.reply}</span>}
                   </div>
                   <div className="mt-3 flex items-start justify-between gap-3">

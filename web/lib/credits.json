@@ -1,0 +1,152 @@
+{
+  "flowers": [
+    {
+      "id": "rose-1",
+      "flower": "rose",
+      "url": "https://openaccess-cdn.clevelandart.org/1959.14/1959.14_web.jpg",
+      "title": "Cabbage Rose (Rosa Centifolia Simplex)",
+      "by": "after Pierre-Joseph Redouté",
+      "page": "https://www.clevelandart.org/art/1959.14",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "rose-2",
+      "flower": "rose",
+      "url": "https://openaccess-cdn.clevelandart.org/1943.139/1943.139_web.jpg",
+      "title": "Provence or French Rose",
+      "by": "after Pierre-Joseph Redouté",
+      "page": "https://www.clevelandart.org/art/1943.139",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "rose-3",
+      "flower": "rose",
+      "url": "https://openaccess-cdn.clevelandart.org/1959.20/1959.20_web.jpg",
+      "title": "Agatha Rose (Rosa Gallica Agatha)",
+      "by": "after Pierre-Joseph Redouté",
+      "page": "https://www.clevelandart.org/art/1959.20",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "lily-1",
+      "flower": "lily",
+      "url": "https://openaccess-cdn.clevelandart.org/2020.164/2020.164_web.jpg",
+      "title": "Lilium Pomponium (Turban Lily), Les Liliacées pl. 7",
+      "by": "De Gouy after Pierre-Joseph Redouté",
+      "page": "https://www.clevelandart.org/art/2020.164",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "lily-2",
+      "flower": "lily",
+      "url": "https://openaccess-cdn.clevelandart.org/1955.322/1955.322_web.jpg",
+      "title": "Les Liliacées: Amaryllis Lutea",
+      "by": "after Pierre-Joseph Redouté",
+      "page": "https://www.clevelandart.org/art/1955.322",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "peony-1",
+      "flower": "peony",
+      "url": "https://openaccess-cdn.clevelandart.org/1939.288/1939.288_web.jpg",
+      "title": "Chinese Tree Peony (Paeonia suffruticosa)",
+      "by": "Cleveland Museum of Art collection",
+      "page": "https://www.clevelandart.org/art/1939.288",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "lavender-1",
+      "flower": "lavender",
+      "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Lavandula_angustifolia_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-087.jpg?width=1000",
+      "title": "Lavandula angustifolia, Köhler's Medizinal-Pflanzen (1897), plate 87",
+      "by": "Franz Eugen Köhler",
+      "page": "https://commons.wikimedia.org/wiki/File:Lavandula_angustifolia_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-087.jpg",
+      "license": "Public domain"
+    }
+  ],
+  "tables": [
+    {
+      "id": "oak",
+      "slug": "oak_veneer_03",
+      "title": "Oak Veneer 03",
+      "page": "https://polyhaven.com/a/oak_veneer_03",
+      "license": "CC0 1.0"
+    },
+    {
+      "id": "walnut",
+      "slug": "smoked_walnut_veneer",
+      "title": "Smoked Walnut Veneer",
+      "page": "https://polyhaven.com/a/smoked_walnut_veneer",
+      "license": "CC0 1.0"
+    }
+  ],
+  "libraries": [
+    {
+      "name": "Next.js",
+      "url": "https://github.com/vercel/next.js",
+      "license": "MIT"
+    },
+    {
+      "name": "React",
+      "url": "https://github.com/facebook/react",
+      "license": "MIT"
+    },
+    {
+      "name": "GSAP",
+      "url": "https://gsap.com/standard-license/",
+      "license": "GSAP Standard \"no charge\" license"
+    },
+    {
+      "name": "tsParticles",
+      "url": "https://github.com/tsparticles/tsparticles",
+      "license": "MIT"
+    },
+    {
+      "name": "Leaflet",
+      "url": "https://github.com/Leaflet/Leaflet",
+      "license": "BSD-2-Clause"
+    },
+    {
+      "name": "qrcode",
+      "url": "https://github.com/soldair/node-qrcode",
+      "license": "MIT"
+    },
+    {
+      "name": "bcryptjs",
+      "url": "https://github.com/dcodeIO/bcrypt.js",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "name": "sharp",
+      "url": "https://github.com/lovell/sharp",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "Supabase JS",
+      "url": "https://github.com/supabase/supabase-js",
+      "license": "MIT"
+    },
+    {
+      "name": "Tailwind CSS",
+      "url": "https://github.com/tailwindlabs/tailwindcss",
+      "license": "MIT"
+    },
+    {
+      "name": "Inter, Lora, Caveat, Cormorant Garamond",
+      "url": "https://fonts.google.com",
+      "license": "SIL Open Font License 1.1"
+    },
+    {
+      "name": "OpenStreetMap map tiles",
+      "url": "https://www.openstreetmap.org/copyright",
+      "license": "© OpenStreetMap contributors, ODbL"
+    }
+  ],
+  "original": [
+    {
+      "name": "Wax seal, envelope, gold corner ornaments, candle, butterflies, petals, drawn tulip",
+      "url": "Drawn in code for Хайрт",
+      "license": "Original work"
+    }
+  ]
+}

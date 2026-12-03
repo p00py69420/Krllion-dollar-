@@ -22,7 +22,7 @@ export function MapView({ lat, lng, height = 200, onPick, zoom = 13 }: { lat: nu
         attribution: '&copy; OpenStreetMap',
         referrerPolicy: 'strict-origin'
       } as import('leaflet').TileLayerOptions).addTo(m);
-      const icon = L.divIcon({ className: 'hx-pin', html: '<span></span>', iconSize: [28, 36], iconAnchor: [14, 34] });
+      const icon = L.divIcon({ className: 'hl-pin', html: '<span></span>', iconSize: [28, 36], iconAnchor: [14, 34] });
       if (lat != null && lng != null) marker.current = L.marker([lat, lng], { icon, keyboard: false }).addTo(m);
       m.on('click', (e: import('leaflet').LeafletMouseEvent) => {
         if (!pickRef.current) return;
@@ -50,5 +50,5 @@ export function MapView({ lat, lng, height = 200, onPick, zoom = 13 }: { lat: nu
     }
   }, [lat, lng]);
 
-  return <div ref={el} className="hx-map" style={{ height }} />;
+  return <div ref={el} className="hl-map" style={{ height }} />;
 }

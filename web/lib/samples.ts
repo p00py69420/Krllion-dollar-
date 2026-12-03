@@ -1,4 +1,5 @@
-import type { Features, Flower, Lang, LetterView, Light, Paper, Template } from './types';
+import type { DraftContent, Features, Lang, LetterView, Template } from './types';
+import { emptyContent } from './content';
 
 /** Drawn sample "photos" for demos (no stock images, no remote files). */
 function scene(i: number) {
@@ -38,27 +39,43 @@ const copy = {
   }
 };
 
-export const DEMO_LOOK: Record<Template['slug'], { flower: Flower; light: Light; paper: Paper }> = {
-  note: { flower: 'tulip', light: 'morning', paper: 'ivory' },
-  letter: { flower: 'rose', light: 'morning', paper: 'blush' },
-  garden: { flower: 'peony', light: 'morning', paper: 'sage' },
-  heirloom: { flower: 'lavender', light: 'evening', paper: 'ivory' }
+/** How each template looks in the shop and in "Start with example". */
+export const DEMO_LOOK: Record<Template['slug'], Pick<DraftContent, 'flower' | 'table' | 'light' | 'paper'>> = {
+  note: { flower: 'tulip', table: 'oak', light: 'day', paper: 'ivory' },
+  letter: { flower: 'rose', table: 'oak', light: 'day', paper: 'blush' },
+  garden: { flower: 'peony', table: 'oak', light: 'day', paper: 'sage' },
+  heirloom: { flower: 'lily', table: 'walnut', light: 'candle', paper: 'ivory' }
 };
 
-export function sampleView(slug: Template['slug'], features: Features, maxMoments: number, lang: Lang, look = DEMO_LOOK[slug]): LetterView {
+/** Draft content for "Start with example": sample words, no photos (those are the sender's own). */
+export function sampleContent(t: Template, lang: Lang): DraftContent {
   const c = copy[lang];
-  const n = Math.min(maxMoments, slug === 'heirloom' ? 6 : maxMoments);
+  const f = t.features;
   return {
-    lang, slug, features, ...look,
-    recipient_name: c.to, signature: c.from, body: c.body,
-    moments: c.moments.slice(0, n).map((m, i) => ({
-      id: 'demo-' + i, title: m[0] as string, text: m[1] as string,
-      photoUrl: features.photos ? scene(i) : null, photo_x: 50, photo_y: 50, photo_zoom: 1,
-      place_name: features.place ? (m[2] as string | null) : null, lat: features.place ? (m[3] as number | null) : null, lng: features.place ? (m[4] as number | null) : null,
-      song_url: null
+    ...emptyContent(lang), ...DEMO_LOOK[t.slug],
+    recipient: c.to, signature: c.from, body: [...c.body].slice(0, t.max_chars).join(''),
+    moments: c.moments.slice(0, Math.min(t.max_moments, 6)).map((m, i) => ({
+      id: 'ex' + i + Math.random().toString(36).slice(2, 7), title: m[0] as string, text: m[1] as string, date: '',
+      photo: null, place: f.place && m[2] ? { name: m[2] as string, lat: m[3] as number, lng: m[4] as number } : null, song: ''
     })),
-    openWhen: c.ow.slice(0, features.open_when).map(([title, body]) => ({ title, body })),
-    voiceUrl: null,
-    replied: false
+    openWhen: c.ow.slice(0, f.open_when).map(([title, body], i) => ({ id: 'ow' + i, title, body }))
+  };
+}
+
+/** The shop's live demo: the real letter component with sample words and drawn sample photos. */
+export function sampleView(t: Pick<Template, 'slug' | 'features' | 'max_moments'>, lang: Lang, look = DEMO_LOOK[t.slug]): LetterView {
+  const c = copy[lang];
+  const f: Features = t.features;
+  const dates = ['2021-05-14', '2021-12-30', '2022-07-21', '2023-03-08', '2023-10-02', '2024-06-16'];
+  return {
+    lang, slug: t.slug, features: f, ...look,
+    recipient: c.to, signature: c.from, body: c.body,
+    moments: c.moments.slice(0, Math.min(t.max_moments, 6)).map((m, i) => ({
+      id: 'demo-' + i, title: m[0] as string, text: m[1] as string, date: f.photos ? dates[i] : '',
+      photoUrl: f.photos ? scene(i) : null, photo_x: 50, photo_y: 50, photo_zoom: 1,
+      place: f.place && m[2] ? { name: m[2] as string, lat: m[3] as number, lng: m[4] as number } : null, song: ''
+    })),
+    openWhen: c.ow.slice(0, f.open_when).map(([title, body]) => ({ title, body })),
+    voiceUrl: null, replied: false
   };
 }

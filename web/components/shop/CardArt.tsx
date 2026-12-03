@@ -1,25 +1,24 @@
-import type { Flower, Light, Paper, Template } from '@/lib/types';
+import type { DraftContent, Template } from '@/lib/types';
 import { PAPER_HEX } from '@/lib/types';
-import { FlowerBed } from '@/components/letter/Flowers';
+import { FLOWER_IMAGES, TABLE_IMAGES } from '@/lib/assets';
+import { Bouquet, Candle } from '@/components/letter/Letter';
 
-/** The "listing photo": a sealed envelope resting in the template's flower scene. */
-export function CardArt({ slug, flower, light, paper, name }: { slug: Template['slug']; flower: Flower; light: Light; paper: Paper; name: string }) {
-  const sky = slug === 'heirloom' ? 'hx-sky-evening' : `hx-sky-${light}`;
+/** The "listing photo": the same table, flowers and sealed envelope the recipient sees, as a still. */
+export function CardArt({ slug, look, name }: { slug: Template['slug']; look: Pick<DraftContent, 'flower' | 'table' | 'light' | 'paper'>; name: string }) {
   return (
-    <div className={`hx hx-t-${slug} hx-${slug === 'heirloom' ? 'evening' : light} hx-card-art`} style={{ ['--paper' as string]: PAPER_HEX[paper] }} aria-hidden="true">
-      <div className="hx-sky">
-        <div className={`hx-sky-base ${sky}`} />
-        {slug === 'heirloom' && <div className="hx-sky-night" style={{ opacity: 1 }}>{Array.from({ length: 22 }, (_, i) => <i key={i} style={{ left: (i * 47) % 100 + '%', top: (i * 23) % 50 + '%', width: 2, height: 2 }} />)}</div>}
-        {light === 'morning' && slug !== 'heirloom' && <div className="hx-sun" />}
+    <div className={`hl hl-art hl-${look.light} hl-tb-${look.table} hl-t-${slug} is-ready`} style={{ ['--paper' as string]: PAPER_HEX[look.paper], minHeight: 0 }} aria-hidden="true">
+      <div className="hl-table" style={{ backgroundImage: `url(${TABLE_IMAGES[look.table]})`, backgroundSize: '520px auto' }} />
+      <div className="hl-light" />
+      <Bouquet images={FLOWER_IMAGES[look.flower]} extra={FLOWER_IMAGES[look.flower === 'lavender' ? 'rose' : 'lavender']} className="hl-bq hl-bq-a" seed={1} />
+      <Bouquet images={FLOWER_IMAGES[look.flower]} extra={FLOWER_IMAGES[look.flower === 'lavender' ? 'rose' : 'lavender']} className="hl-bq hl-bq-b" seed={2} />
+      {look.light === 'candle' && <Candle />}
+      <div className="hl-art-env">
+        <div className="hl-env-back" />
+        <div className="hl-env-front" />
+        <div className="hl-env-flap" />
+        <span className="hl-art-seal" />
+        <span className="hl-art-to">{name}</span>
       </div>
-      <div className="hx-card-env">
-        <div className="hx-env-back" />
-        <div className="hx-env-front" />
-        <div className="hx-env-flap" />
-        <span className="hx-card-seal" />
-        <span className="hx-card-to">{name}</span>
-      </div>
-      <FlowerBed flower={flower} width={420} dense={1.1} className="hx-card-bed" />
     </div>
   );
 }

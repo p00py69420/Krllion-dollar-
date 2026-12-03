@@ -1,21 +1,40 @@
 import 'server-only';
-import { createHash, createHmac, randomBytes, timingSafeEqual } from 'crypto';
+import { serverKey } from './keys';
+import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from 'crypto';
 
-/** 32 random bytes, base64url. This is what goes in the QR code. */
+/** 32 random bytes, base64url: letter links, order links and draft edit keys. */
 export const newToken = () => randomBytes(32).toString('base64url');
 /** Only this hash is stored. */
 export const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 export const looksLikeToken = (t: string) => /^[A-Za-z0-9_-]{43}$/.test(t);
 
-const secret = () => process.env.LINK_COOKIE_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || '';
-
-/** Cookie value proving the right password was given for this link. */
-export const grantFor = (tokenHash: string) => createHmac('sha256', secret()).update('grant:' + tokenHash).digest('base64url');
+const cookieSecret = () => serverKey('link-cookie');
+/** Cookie value proving the right letter password was given for this link. */
+export const grantFor = (tokenHash: string) => createHmac('sha256', cookieSecret()).update('grant:' + tokenHash).digest('base64url');
 export const grantCookieName = (tokenHash: string) => 'hg_' + tokenHash.slice(0, 16);
 export function grantValid(tokenHash: string, value: string | undefined) {
   if (!value) return false;
   const a = Buffer.from(grantFor(tokenHash)), b = Buffer.from(value);
   return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/* The order page must be able to show the letter link again, so it's kept encrypted (AES-256-GCM, key in env).
+   Lookups still use only the SHA-256 hash. A database leak alone reveals no links. */
+const encKey = () => createHash('sha256').update('letter-token:' + serverKey('letter-token')).digest();
+export function encryptToken(token: string) {
+  const iv = randomBytes(12);
+  const c = createCipheriv('aes-256-gcm', encKey(), iv);
+  const ct = Buffer.concat([c.update(token, 'utf8'), c.final()]);
+  return [iv, c.getAuthTag(), ct].map(b => b.toString('base64url')).join('.');
+}
+export function decryptToken(enc: string | null): string | null {
+  if (!enc) return null;
+  try {
+    const [iv, tag, ct] = enc.split('.').map(s => Buffer.from(s, 'base64url'));
+    const d = createDecipheriv('aes-256-gcm', encKey(), iv);
+    d.setAuthTag(tag);
+    return Buffer.concat([d.update(ct), d.final()]).toString('utf8');
+  } catch { return null; }
 }
 
 export const siteUrl = () => (process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? 'https://' + process.env.VERCEL_PROJECT_PRODUCTION_URL : 'http://localhost:3000')).replace(/\/$/, '');
