@@ -36,7 +36,10 @@ export default async function Admin() {
     <>
       <Header />
       <main className="mx-auto max-w-[960px] px-6 py-10">
-        <h1 className="text-display-xl font-bold">{d.adminTitle}</h1>
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h1 className="text-display-xl font-bold">{d.adminTitle}</h1>
+          <a href="/admin/orders" className="btn-primary">{d.ordersTitle}</a>
+        </div>
         <ul className="mt-6 flex flex-col gap-4">
           {templates.map(tp => (
             <li key={tp.id} className="card p-5">

@@ -28,6 +28,7 @@ async function call<T>(path: string, body: unknown): Promise<T> {
 
 export const qpayProvider: PaymentProvider = {
   name: 'qpay',
+  kind: 'auto',
   async createPayment({ orderId, amount, description, callbackUrl }) {
     const inv = await call<{ invoice_id: string; qr_text: string; qr_image: string; urls?: { name: string; logo?: string; link: string }[] }>('/v2/invoice', {
       invoice_code: process.env.QPAY_INVOICE_CODE,

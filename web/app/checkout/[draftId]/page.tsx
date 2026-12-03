@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { Header } from '@/components/shop/Header';
 import { getUser } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { activeProvider } from '@/lib/payments';
+import { activeProvider, openBankOrder } from '@/lib/payments';
 import { checkoutProblems } from '@/lib/letters';
 import { siteUrl } from '@/lib/token';
 import { getLang } from '@/lib/lang';
@@ -38,9 +38,13 @@ export default async function Checkout({ params }: { params: Promise<{ draftId: 
     'use server';
     const { user, letter, template, momentCount } = await load(draftId);
     if (letter.status !== 'draft' || checkoutProblems(letter, template, momentCount, t('en')).length) redirect(`/checkout/${draftId}`);
-    const db = supabaseAdmin();
     const provider = activeProvider();
     // The price comes from the templates table on the server, never from the browser.
+    if (provider.name === 'bank') {
+      const id = await openBankOrder({ letterId: letter.id, senderId: user.id, templateId: template.id, price: template.price_mnt });
+      redirect(`/checkout/${draftId}/pay/${id}`);
+    }
+    const db = supabaseAdmin();
     const { data: order, error } = await db.from('orders')
       .insert({ letter_id: letter.id, sender_id: user.id, template_id: template.id, amount_mnt: template.price_mnt, provider: provider.name })
       .select('id').single();
