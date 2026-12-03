@@ -4,3 +4,8 @@ kit/node_modules/
 node_modules/
 *.zip
 .DS_Store
+.next/
+.vercel/
+*.tsbuildinfo
+.env
+.env*.local
