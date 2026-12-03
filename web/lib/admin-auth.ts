@@ -11,7 +11,7 @@ const DAYS = 7;
 const secret = () => serverKey('admin-session');
 const sign = (v: string) => createHmac('sha256', secret()).update('admin:' + v).digest('base64url');
 
-export const adminConfigured = () => !!process.env.ADMIN_PASSWORD_HASH && secret().length >= 32;
+export const adminConfigured = () => /^\$2[aby]\$\d\d\$.{53}$/.test(process.env.ADMIN_PASSWORD_HASH || '') && secret().length >= 32;
 
 export async function checkPassword(pw: string) {
   const hash = process.env.ADMIN_PASSWORD_HASH;
