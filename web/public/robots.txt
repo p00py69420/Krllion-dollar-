@@ -5,3 +5,4 @@ Disallow: /create/
 Disallow: /admin
 Disallow: /api/
 Disallow: /find
+Disallow: /q/

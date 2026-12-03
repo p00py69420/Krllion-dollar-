@@ -64,6 +64,28 @@ export function OrderView({ data, secret, lang }: { data: OrderPageData; secret:
         {data.templateName && <p className="text-small text-muted">{lang === 'en' ? data.templateName.en : data.templateName.mn}{data.recipient ? ` · ${data.recipient}` : ''}</p>}
       </div>
 
+      {data.keepsake && (
+        <section className="card p-4 text-small" aria-labelledby="ks">
+          <h2 id="ks" className="text-title font-semibold">{d.ksStatusTitle}</h2>
+          <p className="mt-1">{lang === 'en' ? data.keepsake.product.name_en : data.keepsake.product.name_mn}{data.keepsake.color ? ` · ${lang === 'en' ? data.keepsake.color.name_en : data.keepsake.color.name_mn}` : ''} · “{data.keepsake.names}”</p>
+          <p className="text-muted">{data.keepsake.delivery.method === 'delivery' ? `${d.ksDeliver}: ${data.keepsake.delivery.district}, ${data.keepsake.delivery.khoroo}-р хороо, ${data.keepsake.delivery.address}` : d.ksPickup}</p>
+          {data.status === 'paid' && data.keepsakeStatus && (
+            <ol className="mt-3 grid grid-cols-4 gap-2" aria-label={d.ksStatusTitle}>
+              {d.ksSteps.map((s, i) => { const cur = ['in_queue', 'printing', 'ready', 'delivered'].indexOf(data.keepsakeStatus!); return (
+                <li key={s} aria-current={i === cur ? 'step' : undefined} className="grid gap-1">
+                  <span className={`h-1.5 rounded-pill ${i <= cur ? 'bg-ink' : 'bg-hairline'}`} />
+                  <span className={`text-caption ${i === cur ? 'font-semibold text-ink' : 'text-muted'}`}>{s}</span>
+                </li>); })}
+            </ol>
+          )}
+          <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
+            <dt>{d.ksLetter}</dt><dd className="text-right">{money(data.letterMnt)}</dd>
+            <dt>{d.ksItem}</dt><dd className="text-right">{money(data.keepsakeMnt)}</dd>
+            <dt>{d.ksShip}</dt><dd className="text-right">{money(data.deliveryMnt)}</dd>
+          </dl>
+        </section>
+      )}
+
       {(open || data.status === 'paid') && (
         <ol className="grid grid-cols-3 gap-2" aria-label={d.orderCode}>
           {d.steps3.map((s, i) => (

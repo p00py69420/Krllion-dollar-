@@ -5,6 +5,7 @@ import { templateById } from '@/lib/view';
 import { body, fail, ok } from '@/lib/http';
 import { rateLimit, clientIp } from '@/lib/server';
 import { dict } from '@/lib/i18n';
+import { checkKeepsake } from '@/lib/keepsake';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +29,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const rl = await rateLimit('order', await clientIp(), 10, 60);
   if (!rl.ok) return fail('rate', 429);
   await rl.fail();
-  const r = await createOrder({ draftId: id, template: tpl, name, phone, email: email || null });
+  const k = b.keepsake ? await checkKeepsake(b.keepsake) : null;
+  if (k && 'error' in k) return fail(k.error!);
+  const r = await createOrder({ draftId: id, template: tpl, name, phone, email: email || null, keepsake: k });
   if ('error' in r) return r.error === 'open' ? fail('open', 409, { code: r.code }) : fail('server', 500);
   return ok({ secret: r.secret, code: r.code });
 }

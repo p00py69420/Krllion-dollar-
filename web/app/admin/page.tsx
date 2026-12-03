@@ -32,7 +32,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     <Shell wide>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-display-lg font-semibold">{d.ordersTitle}</h1>
-        <div className="flex gap-2"><Link href="/admin/templates" className="btn-secondary h-11">{d.templatesTitle}</Link><form action={logout}><button className="btn-text">{d.signOut}</button></form></div>
+        <div className="flex gap-2"><Link href="/admin/production" className="btn-secondary h-11">Production</Link><Link href="/admin/keepsakes" className="btn-secondary h-11">Keepsakes</Link><Link href="/admin/templates" className="btn-secondary h-11">{d.templatesTitle}</Link><form action={logout}><button className="btn-text">{d.signOut}</button></form></div>
       </div>
       <nav className="mt-4 flex gap-2 overflow-x-auto pb-2">
         {TABS.map((st, i) => <Link key={st} href={`/admin?s=${st}`} className="pill" aria-pressed={st === s}>{d.orderStatus[st]} ({counts[i]})</Link>)}
@@ -47,6 +47,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                   <p className="text-display-sm font-semibold">{o.code} · {money(o.amount_mnt)}</p>
                   <p>{tname[o.template_id] ?? '—'} · {o.customer_name} · <a className="underline" href={`tel:${o.phone}`}>{o.phone}</a>{o.email ? ` · ${o.email}` : ''}</p>
                   <p className="text-muted">Created {fmt(o.created_at)}{o.claimed_at ? ` · claimed ${fmt(o.claimed_at)}` : ''}{o.paid_at ? ` · paid ${fmt(o.paid_at)}` : ''}{o.opened_at ? ` · opened ${fmt(o.opened_at)}` : ''}</p>
+                  {o.keepsake && <p>+ Keepsake: {o.keepsake.product.name_en}, {o.keepsake.color?.name_en}, “{o.keepsake.names}”, {o.keepsake.delivery.method === 'delivery' ? `delivery to ${o.keepsake.delivery.district}` : 'pickup'} · {money(o.keepsake_mnt)} + delivery {money(o.delivery_mnt)}</p>}
                   {o.reject_reason && <p>Reason: {o.reject_reason}</p>}
                   {tok && <p className="break-all">Link: <a className="underline" href={letterUrl(tok)} target="_blank" rel="noreferrer">{letterUrl(tok)}</a></p>}
                   {o.status === 'paid' && !tok && <p className="text-error">Link is off.</p>}
