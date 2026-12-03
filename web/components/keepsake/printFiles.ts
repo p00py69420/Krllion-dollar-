@@ -46,7 +46,8 @@ export function qrPlateGeometry(url: string, width: number = PLATE.width) {
 }
 
 /** Names as solid text (DejaVu Sans Bold, includes Mongolian Cyrillic Ө Ү and ♥). */
-export async function namesGeometry(text: string, { height = 7, depth = 1.6 } = {}) {
+/** Scaled down (never up) so it fits the names area width, 66 mm on the placeholder plaque. */
+export async function namesGeometry(text: string, { height = 7, depth = 1.6, maxWidth = 66 } = {}) {
   const json = await fetch('/fonts/keepsake-names.typeface.json').then(r => r.json());
   const font = new FontLoader().parse(json);
   // `depth` is the extrusion in current three.js; older versions called it `height`.
@@ -54,6 +55,8 @@ export async function namesGeometry(text: string, { height = 7, depth = 1.6 } = 
   g.computeBoundingBox();
   const b = g.boundingBox!;
   g.translate(-(b.max.x + b.min.x) / 2, -(b.max.y + b.min.y) / 2, 0);
+  const w = b.max.x - b.min.x;
+  if (w > maxWidth) g.scale(maxWidth / w, maxWidth / w, 1); // keep the full raised depth
   return g;
 }
 
