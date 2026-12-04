@@ -6,6 +6,7 @@ import type { Photo, Section, Story } from '@/stories/types';
 import { audio } from './audio';
 import { stage } from './stage';
 import { ui } from './ui';
+import { nameDust } from './nameDust';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -30,11 +31,23 @@ const played = new WeakSet<Element>();
 function once(el: Element, fn: () => void) { if (!stage.opened || played.has(el)) return; played.add(el); fn(); }
 
 const paras = (t: string) => t.split(/\n\s*\n/).map(x => x.trim()).filter(Boolean);
-const Letters = ({ text, className }: { text: string; className?: string }) => (
-  <span className={className} aria-label={text}>
-    {[...text].map((ch, i) => <span key={i} aria-hidden="true" className="st-ch" style={{ '--i': i } as CSSProperties}>{ch === ' ' ? ' ' : ch}</span>)}
-  </span>
-);
+/** Text split into letters for animation; letters are grouped by word so lines only break between words. */
+const Letters = ({ text, className }: { text: string; className?: string }) => {
+  let i = 0;
+  const words = text.split(' ');
+  return (
+    <span className={className} aria-label={text}>
+      {words.map((w, wi) => (
+        <span key={wi}>
+          <span className="st-word" aria-hidden="true">
+            {[...w].map(ch => <span key={i} className="st-ch" style={{ '--i': i++ } as CSSProperties}>{ch}</span>)}
+          </span>
+          {wi < words.length - 1 && ' '}
+        </span>
+      ))}
+    </span>
+  );
+};
 
 function Img({ p, className, sizes }: { p: Photo; className?: string; sizes?: string }) {
   // eslint-disable-next-line @next/next/no-img-element
@@ -48,11 +61,18 @@ export function Hero({ s, story, opened }: Props<'hero'>) {
   useEffect(() => {
     const el = ref.current; if (!el || !opened) return;
     if (reduced()) { el.classList.add('is-in'); return; }
-    const tl = gsap.timeline({ delay: 0.9, onStart: () => el.classList.add('is-in') });
-    tl.from(el.querySelectorAll('.st-hero-name .st-ch'), { yPercent: 110, opacity: 0, rotateX: -70, filter: 'blur(10px)', duration: 1.3, ease: 'expo.out', stagger: 0.045 })
-      .from(el.querySelector('.st-hero-and'), { scale: 0.4, opacity: 0, duration: 1.2, ease: 'elastic.out(1, .6)' }, 0.35)
-      .from(el.querySelectorAll('.st-hero-kicker, .st-hero-sub, .st-scroll-cue'), { opacity: 0, y: 14, duration: 1, stagger: 0.15 }, 0.8);
-    return () => { tl.kill(); };
+    // Names gather out of glowing dust from the broken seal, then the real letters fade in.
+    const chars = el.querySelectorAll<HTMLElement>('.st-hero-name .st-ch');
+    const rest = el.querySelectorAll('.st-hero-kicker, .st-hero-sub, .st-scroll-cue');
+    gsap.set(chars, { opacity: 0, filter: 'blur(6px)' });
+    gsap.set(rest, { opacity: 0, y: 14 });
+    el.classList.add('is-in');
+    const glow = getComputedStyle(el).getPropertyValue('--glow').trim() || '#ffd48a';
+    const tl = gsap.timeline({ paused: true });
+    tl.to(chars, { opacity: 1, filter: 'blur(0px)', duration: 1.1, ease: 'power2.out', stagger: 0.02 })
+      .to(rest, { opacity: 1, y: 0, duration: 1, stagger: 0.15 }, 0.5);
+    const id = window.setTimeout(() => nameDust(Array.from(el.querySelectorAll<HTMLElement>('.st-hero-name')), glow, () => { tl.play(); audio.sparkle(); }), 650);
+    return () => { clearTimeout(id); tl.kill(); };
   }, [opened]);
   return (
     <section ref={ref} className="st-hero" data-pose="hero" aria-label={`${a}, ${b}`}>
@@ -322,14 +342,65 @@ export function Finale({ s, story, onReplay }: Props<'finale'> & { onReplay: () 
     ScrollTrigger.create({ trigger: el, start: 'top 35%', once: true, onEnter: () => once(el, () => { stage.burst++; audio.sparkle(); }) });
     const tl = gsap.timeline({ scrollTrigger: { trigger: el, start: 'top 40%' } });
     tl.from(q('.st-f-title .st-ch'), { yPercent: 100, opacity: 0, filter: 'blur(8px)', duration: 1.2, ease: 'expo.out', stagger: 0.035 })
-      .from(q('.st-f-text, .st-f-sign, .st-replay'), { opacity: 0, y: 16, duration: 1, stagger: 0.25 }, 0.6);
+      .from(q('.st-f-text, .st-f-sign, .st-ask, .st-replay'), { opacity: 0, y: 16, duration: 1, stagger: 0.25 }, 0.6);
   });
   return (
     <section ref={ref} className="st-finale" data-pose={s.artifact ?? 'center'}>
-      <h2 className="st-f-title"><Letters text={s.title} /></h2>
+      <h2 className={`st-f-title${s.title.length > 18 ? ' is-long' : ''}`}><Letters text={s.title} /></h2>
       {s.text && <p className="st-f-text">{s.text}</p>}
       {s.signature && <p className="st-f-sign">{s.signature}</p>}
+      {s.ask && <Ask ask={s.ask} />}
       <button type="button" className="st-replay" onClick={onReplay}>{ui(story.lang).replay}</button>
     </section>
+  );
+}
+
+/** The answer: Yes sets the sky on fire; No (if there is one) shies away from the pointer and gives up after a few tries. */
+function Ask({ ask }: { ask: NonNullable<Of<'finale'>['ask']> }) {
+  const [said, setSaid] = useState(false);
+  const [dodges, setDodges] = useState(0);
+  const [off, setOff] = useState({ x: 0, y: 0 });
+  const yesRef = useRef<HTMLButtonElement>(null);
+  const afterRef = useRef<HTMLParagraphElement>(null);
+  const caved = dodges >= 4;
+
+  const yes = (e?: React.MouseEvent) => {
+    const r = (e?.currentTarget as HTMLElement | undefined)?.getBoundingClientRect() ?? yesRef.current?.getBoundingClientRect();
+    if (r) { stage.burstX = r.left + r.width / 2; stage.burstY = r.top + r.height / 2; }
+    stage.burst++;
+    if (!said) { stage.fireworks++; audio.fanfare(); navigator.vibrate?.([30, 60, 30, 60, 90]); }
+    else audio.sparkle();
+    setSaid(true);
+  };
+  useEffect(() => {
+    if (!said || !afterRef.current) return;
+    const tw = gsap.from(afterRef.current, { opacity: 0, y: 18, filter: 'blur(6px)', duration: 1.4, ease: 'power3.out' });
+    return () => { tw.kill(); };
+  }, [said]);
+  const dodge = () => {
+    if (caved) return;
+    audio.tick();
+    const a = Math.random() * Math.PI * 2, d = 90 + Math.random() * 70;
+    setOff({ x: Math.max(-160, Math.min(160, Math.cos(a) * d)), y: Math.max(-70, Math.min(90, Math.sin(a) * d * 0.6)) });
+    setDodges(n => n + 1);
+  };
+
+  return (
+    <div className={`st-ask${said ? ' is-said' : ''}`}>
+      <div className="st-ask-row">
+        <button ref={yesRef} type="button" className="st-yes" onClick={yes}>
+          <span>{ask.yes}</span>
+        </button>
+        {ask.no && !said && (
+          <button type="button" className="st-no" style={{ transform: `translate(${off.x}px, ${off.y}px)` }}
+            onPointerEnter={e => { if (e.pointerType === 'mouse') dodge(); }}
+            onPointerDown={e => { if (!caved) { e.preventDefault(); dodge(); } }}
+            onClick={e => { if (caved) yes(e); }}>
+            {caved ? ask.yes : ask.no}
+          </button>
+        )}
+      </div>
+      {said && ask.after && <p ref={afterRef} className="st-ask-after">{ask.after}</p>}
+    </div>
   );
 }
