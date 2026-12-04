@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
       { source: '/admin/:path*', headers: privateHeaders },
       { source: '/admin', headers: privateHeaders },
       { source: '/create/:path*', headers: noindex },
+      { source: '/s/:path*', headers: noindex },
+      { source: '/stories/:slug/:file*', headers: noindex },
       { source: '/find', headers: noindex }
     ];
   }
