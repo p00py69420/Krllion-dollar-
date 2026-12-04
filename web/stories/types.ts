@@ -31,7 +31,7 @@ export type Section = Base & (
   /** A constellation: each star is a memory, joined as you scroll. */
   | { type: 'sky'; title?: string; text?: string; stars: { label: string; date?: string; text?: string }[] }
   /** Last screen. */
-  | { type: 'finale'; title: string; text?: string; signature?: string }
+  | { type: 'finale'; title: string; text?: string; signature?: string; /** an answer button at the very end: Yes launches fireworks; an optional No runs away */ ask?: { yes: string; no?: string; after?: string } }
 );
 
 export type FontKey = 'cormorant' | 'lora' | 'caveat' | 'prata' | 'marck' | 'alegreya' | 'fraunces' | 'ebgaramond' | 'manrope' | 'playfair';

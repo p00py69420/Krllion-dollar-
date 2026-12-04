@@ -63,7 +63,7 @@ const story: Story = {
       type: 'letter', artifact: 'hidden', to: 'Emma,', from: 'Leo', place: 'Home', date: '14 June 2025',
       text: "Three years ago you promised to love me in sickness, in health and in Paris drizzle. You have kept all three.\n\nI have kept the umbrella. It is broken in two places and I will never throw it away.\n\nHappy anniversary. Let's get caught in the rain again."
     },
-    { type: 'finale', artifact: 'center', title: 'Happy anniversary', text: 'A rose that will not wilt, for a love that has not.', signature: 'Leo' }
+    { type: 'finale', artifact: 'center', title: 'Happy anniversary', text: 'A rose that will not wilt, for a love that has not.', signature: 'Leo', ask: { yes: 'I love you too', after: 'Same umbrella, forever.' } }
   ],
   showcase: { occasion: 'Wedding anniversary', blurb: 'Rainy streets turning into a blush summer, with a rose under glass at the end.', cover: p('p01-rain.webp') }
 };

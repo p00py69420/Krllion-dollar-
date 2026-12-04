@@ -40,7 +40,9 @@ Use any sections, in any order, as many times as you like.
 | `letter` | A folded letter that opens, writes itself and gets a wax seal |
 | `counter` | A live count of days, hours, minutes and seconds together |
 | `sky` | A constellation where each star is a memory. Tap a star to read it |
-| `finale` | The last words, a burst of hearts, and a replay button |
+| `finale` | The last words, a burst of hearts, and a replay button. Add `ask: { yes: 'Тийм!', no: 'Үгүй', after: '…' }` for an answer button: Yes launches fireworks and shows `after` in handwriting; the optional No runs away from the finger and gives up after four tries. Good for proposals, or `yes: 'I love you too'` for anniversaries |
+
+The couple's names gather out of glowing dust when the seal breaks, and photos are loaded behind the seal (a thin ring fills around it) so nothing pops in mid-story.
 
 Each section can set where the 3D keepsake sits while it is on screen: `artifact: 'center' | 'left' | 'right' | 'small' | 'hidden'`.
 

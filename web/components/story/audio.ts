@@ -156,6 +156,8 @@ class StoryAudio {
   tick() { if (this.ctx) this.noiseBurst(this.ctx.currentTime, 0.05, 1800, 2, 0.12); }
   chime(i = 0) { const sc = [0, 2, 4, 7, 9, 12, 14, 16]; this.bell(hz(79 + sc[Math.abs(i) % sc.length]), 0, 0.08); }
   sparkle() { if (!this.ctx) return; const t = this.ctx.currentTime; [0, 4, 7, 11, 14, 19].forEach((n, i) => this.bell(hz(84 + n), t + i * 0.07, 0.05)); }
+  /** a rising arpeggio and a held chord, for the answer moment */
+  fanfare() { if (!this.ctx) return; const t = this.ctx.currentTime; [0, 4, 7, 12, 16, 19, 24].forEach((n, i) => this.bell(hz(72 + n), t + i * 0.09, 0.09)); [0, 4, 7, 12].forEach(n => this.bell(hz(60 + n), t + 0.75, 0.06)); }
 }
 
 export const audio = new StoryAudio();

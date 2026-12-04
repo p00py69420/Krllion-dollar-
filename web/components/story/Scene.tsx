@@ -4,31 +4,39 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
 import type { Artifact } from '@/stories/types';
+import { EffectComposer, Bloom } from '@react-three/postprocessing';
 import { stage } from './stage';
+import { SkyDome } from './Sky';
 
-/** The fixed 3D layer behind the story: one hand-built artifact that follows the reader through the page. */
-export default function Scene({ artifact, glow }: { artifact: Artifact; glow: string }) {
-  if (artifact.kind === 'none') return null;
+/** The fixed WebGL layer behind the story: the living sky, one hand-built artifact that follows the reader, and real bloom. */
+export default function Scene({ artifact, glow, clouds }: { artifact: Artifact; glow: string; clouds?: number }) {
+  const has = artifact.kind !== 'none';
   return (
-    <Canvas className="st-canvas" dpr={[1, 1.75]} gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
-      camera={{ position: [0, 0, 6], fov: 35 }} aria-hidden="true">
-      <ambientLight intensity={0.35} />
-      <directionalLight position={[3, 4, 5]} intensity={1.4} />
-      <pointLight position={[-3, -1, 3]} intensity={6} color={glow} distance={12} />
-      <Environment resolution={256} frames={1}>
-        <Lightformer form="rect" intensity={3} color="#ffffff" position={[0, 3, 5]} scale={[10, 2, 1]} />
-        <Lightformer form="ring" intensity={2.5} color={glow} position={[-4, 1, 3]} scale={3} />
-        <Lightformer form="rect" intensity={1.6} color={glow} position={[5, -1, 1]} rotation-y={-Math.PI / 2} scale={[6, 3, 1]} />
-        <Lightformer form="circle" intensity={2} color="#ffffff" position={[0, 0, -6]} scale={5} />
-        <Lightformer form="rect" intensity={1} color="#ffffff" position={[0, -4, 2]} rotation-x={Math.PI / 2} scale={[8, 8, 1]} />
-      </Environment>
-      <Rig swing={artifact.kind !== 'rose'}>
-        <Halo color={glow} />
-        {artifact.kind === 'ring' && <Ring metal={artifact.metal ?? '#E9C27B'} gem={artifact.gem ?? '#ffffff'} />}
-        {artifact.kind === 'heart' && <Heart color={artifact.color ?? '#FF9EC4'} glow={glow} />}
-        {artifact.kind === 'rose' && <Rose color={artifact.color ?? '#B3193A'} />}
-        <Sparkles count={40} scale={[3.2, 3.2, 2]} size={2.4} speed={0.25} opacity={0.8} color={glow} />
-      </Rig>
+    <Canvas className="st-canvas" flat dpr={[1, 1.5]} gl={{ antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false }}
+      camera={{ position: [0, 0, 6], fov: 35 }} aria-hidden="true" onCreated={() => document.documentElement.classList.add('st-webgl')}>
+      <SkyDome glow={glow} clouds={clouds} />
+      {has && (<>
+        <ambientLight intensity={0.25} />
+        <directionalLight position={[3, 4, 5]} intensity={1.1} />
+        <pointLight position={[-3, -1, 3]} intensity={5} color={glow} distance={12} />
+        <Environment resolution={256} frames={1}>
+          <Lightformer form="rect" intensity={2.4} color="#ffffff" position={[0, 3, 5]} scale={[10, 2, 1]} />
+          <Lightformer form="ring" intensity={2} color={glow} position={[-4, 1, 3]} scale={3} />
+          <Lightformer form="rect" intensity={1.3} color={glow} position={[5, -1, 1]} rotation-y={-Math.PI / 2} scale={[6, 3, 1]} />
+          <Lightformer form="circle" intensity={1.6} color="#ffffff" position={[0, 0, -6]} scale={5} />
+          <Lightformer form="rect" intensity={0.8} color="#ffffff" position={[0, -4, 2]} rotation-x={Math.PI / 2} scale={[8, 8, 1]} />
+        </Environment>
+        <Rig swing={artifact.kind !== 'rose'}>
+          <Halo color={glow} />
+          {artifact.kind === 'ring' && <Ring metal={artifact.metal ?? '#E9C27B'} gem={artifact.gem ?? '#ffffff'} />}
+          {artifact.kind === 'heart' && <Heart color={artifact.color ?? '#FF9EC4'} glow={glow} />}
+          {artifact.kind === 'rose' && <Rose color={artifact.color ?? '#B3193A'} />}
+          <Sparkles count={40} scale={[3.2, 3.2, 2]} size={2.4} speed={0.25} opacity={0.8} color={glow} />
+        </Rig>
+      </>)}
+      <EffectComposer multisampling={4} enableNormalPass={false}>
+        <Bloom mipmapBlur intensity={0.85} luminanceThreshold={0.93} luminanceSmoothing={0.12} radius={0.75} />
+      </EffectComposer>
     </Canvas>
   );
 }
@@ -44,7 +52,7 @@ function Rig({ children, swing }: { children: React.ReactNode; swing: boolean })
     const w = viewport.width, h = viewport.height, portrait = w < h * 0.85;
     switch (stage.pose) {
       case 'hero': target.p.set(0, portrait ? h * 0.02 : -h * 0.03, 0); target.s = portrait ? 0.5 : 0.56; break;
-      case 'center': target.p.set(0, portrait ? h * 0.2 : h * 0.19, 0); target.s = portrait ? 0.55 : 0.7; break;
+      case 'center': target.p.set(0, portrait ? h * 0.25 : h * 0.29, 0); target.s = portrait ? 0.46 : 0.5; break;
       case 'left': target.p.set(portrait ? -w * 0.32 : -w * 0.4, h * 0.3, -0.5); target.s = portrait ? 0.3 : 0.4; break;
       case 'right': target.p.set(portrait ? w * 0.32 : w * 0.4, h * 0.3, -0.5); target.s = portrait ? 0.3 : 0.4; break;
       case 'small': target.p.set(portrait ? w * 0.34 : w * 0.41, h * 0.33, -0.5); target.s = portrait ? 0.25 : 0.3; break;
@@ -73,9 +81,9 @@ function Halo({ color }: { color: string }) {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   }, []);
   const m = useRef<THREE.Sprite>(null);
-  useFrame(({ clock }) => { if (m.current) m.current.material.opacity = 0.5 + Math.sin(clock.elapsedTime * 1.3) * 0.08; });
+  useFrame(({ clock }) => { if (m.current) m.current.material.opacity = 0.32 + Math.sin(clock.elapsedTime * 1.3) * 0.06; });
   return (
-    <sprite ref={m} scale={4.6} position={[0, 0, -1.2]}>
+    <sprite ref={m} scale={4.2} position={[0, 0, -1.2]}>
       <spriteMaterial map={tex} color={color} transparent depthWrite={false} blending={THREE.AdditiveBlending} />
     </sprite>
   );

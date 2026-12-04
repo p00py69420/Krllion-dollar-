@@ -6,7 +6,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import type { Story } from '@/stories/types';
 import { audio } from './audio';
-import { stage } from './stage';
+import { rgb01, stage } from './stage';
 import { ui } from './ui';
 import { Particles } from './Particles';
 import { Chapter, Counter, Film, Finale, Hero, Letter, Polaroids, Quote, Sky } from './sections';
@@ -24,6 +24,8 @@ export function StoryPage({ story, fontClass, fontStyle }: { story: Story; fontC
   const lenis = useRef<Lenis | null>(null);
   const [opened, setOpened] = useState(false);
   const [gateGone, setGateGone] = useState(false);
+  const [loaded, setLoaded] = useState(0); // 0..1, photos decoded behind the seal
+  const wantOpen = useRef(false);
   const th = story.theme;
   const t = ui(story.lang);
 
@@ -60,6 +62,8 @@ export function StoryPage({ story, fontClass, fontStyle }: { story: Story; fontC
       el.style.setProperty('--sky-bottom', mix(a.bottom, b.bottom, k));
       el.style.setProperty('--ink', mix(a.ink, b.ink, smooth(0.38, 0.62, k)));
       el.style.setProperty('--progress', String(p));
+      const A = rgb01(a.top), B = rgb01(b.top), C = rgb01(a.bottom), D = rgb01(b.bottom);
+      for (let j = 0; j < 3; j++) { stage.skyTop[j] = A[j] + (B[j] - A[j]) * k; stage.skyBottom[j] = C[j] + (D[j] - C[j]) * k; }
     };
     paint(0);
     const sky = ScrollTrigger.create({ trigger: el.querySelector('.st-main'), start: 'top top', end: 'bottom bottom', onUpdate: s => paint(s.progress) });
@@ -78,9 +82,23 @@ export function StoryPage({ story, fontClass, fontStyle }: { story: Story; fontC
     };
   }, [th.sky]);
 
+  /* Decode every photo while the seal is still closed, so nothing pops in during the story. Gives up waiting after 7 s. */
+  useEffect(() => {
+    const srcs = photoSources(story);
+    if (!srcs.length) { setLoaded(1); return; }
+    let done = 0, live = true;
+    const tick = () => { done++; if (live) setLoaded(l => Math.max(l, done / srcs.length)); };
+    srcs.forEach(src => { const im = new Image(); im.decoding = 'async'; im.src = src; im.decode().then(tick, tick); });
+    const give = window.setTimeout(() => live && setLoaded(1), 7000);
+    return () => { live = false; clearTimeout(give); };
+  }, [story]);
+  const ready = loaded >= 1;
+
   const open = useCallback(() => {
     if (opened) return;
-    audio.start(story.music);
+    audio.start(story.music); // inside the click, or the browser keeps it muted
+    if (!ready) { wantOpen.current = true; audio.tick(); return; }
+    navigator.vibrate?.([14, 50, 22]);
     audio.seal();
     setOpened(true);
     stage.opened = true;
@@ -94,7 +112,8 @@ export function StoryPage({ story, fontClass, fontStyle }: { story: Story; fontC
       .add(() => audio.whoosh(), 0.45)
       .to(el.querySelector('.st-gate-half.top'), { yPercent: -101, duration: 1.5, ease: 'expo.inOut' }, 0.45)
       .to(el.querySelector('.st-gate-half.bottom'), { yPercent: 101, duration: 1.5, ease: 'expo.inOut' }, 0.45);
-  }, [opened, story.music]);
+  }, [opened, ready, story.music]);
+  useEffect(() => { if (ready && wantOpen.current) { wantOpen.current = false; open(); } }, [ready, open]);
 
   const replay = () => { audio.whoosh(); if (lenis.current) lenis.current.scrollTo(0, { duration: 3.2 }); else window.scrollTo({ top: 0, behavior: 'smooth' }); };
 
@@ -134,7 +153,10 @@ export function StoryPage({ story, fontClass, fontStyle }: { story: Story; fontC
           <div className="st-gate-half top" /><div className="st-gate-half bottom" />
           <div className="st-gate-center">
             <p className="st-gate-copy st-gate-to">{story.couple[0]}</p>
-            <button type="button" className="st-seal" onClick={open} aria-label={story.intro.button ?? t.open} autoFocus>
+            <button type="button" className={`st-seal${ready ? ' is-ready' : ''}`} onClick={open} aria-label={story.intro.button ?? t.open} aria-busy={!ready} autoFocus>
+              <svg className="st-seal-load" viewBox="0 0 100 100" aria-hidden="true">
+                <circle cx="50" cy="50" r="48" pathLength={1} style={{ strokeDashoffset: 1 - loaded }} />
+              </svg>
               <WaxSeal text={monogram} />
             </button>
             <p className="st-gate-copy st-gate-line">{story.intro.line}</p>
@@ -145,6 +167,18 @@ export function StoryPage({ story, fontClass, fontStyle }: { story: Story; fontC
       {story.css && <style>{story.css}</style>}
     </div>
   );
+}
+
+/** Every image the story will show, so they can be decoded before the seal opens. */
+function photoSources(story: Story): string[] {
+  const out = new Set<string>();
+  const walk = (v: unknown) => {
+    if (typeof v === 'string') { if (/\.(webp|jpe?g|png|avif|gif)(\?.*)?$/i.test(v)) out.add(v); }
+    else if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === 'object') Object.values(v).forEach(walk);
+  };
+  walk(story.sections);
+  return [...out];
 }
 
 function SoundButton({ label, title }: { label: [string, string]; title?: string }) {
