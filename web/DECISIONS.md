@@ -18,6 +18,7 @@ Answered by Sanchir on 2026-12-07. Follow these; change them only when Sanchir d
 ## Assets
 - **Budget:** $0. Paid models only as a shortlist for Sanchir to buy, never bought or downloaded by Claude.
 - **AI models:** yes, Meshy community (CC0) and models Sanchir generates in his Meshy account.
+- **Meshy plan:** free. Models Sanchir generates are **CC BY 4.0**: credit "Model created with Meshy, CC BY 4.0" on /credits for each one.
 - **Licenses:** CC0 and CC-BY (CC-BY authors named in credits). Pexels and Unsplash allowed.
 - Never: NC, ND (if modified), editorial-only, unknown license, anything from 2-luv.com.
 
