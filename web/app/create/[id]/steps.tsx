@@ -148,7 +148,7 @@ export function PhotoField({ d, m, url, onFile, onChange }: { d: Dict; m: Moment
             {(['zoom', 'x', 'y'] as const).map(k => (
               <label key={k} className="flex items-center gap-3 text-small">
                 <span className="w-24 text-muted">{k === 'zoom' ? d.zoom : k === 'x' ? d.posX : d.posY}</span>
-                <input type="range" className="flex-1 accent-[#222]" min={k === 'zoom' ? 1 : 0} max={k === 'zoom' ? 3 : 100} step={k === 'zoom' ? 0.05 : 1} value={p[k]} onChange={e => onChange({ ...p, [k]: +e.target.value })} />
+                <input type="range" className="flex-1 accent-[#e8b872]" min={k === 'zoom' ? 1 : 0} max={k === 'zoom' ? 3 : 100} step={k === 'zoom' ? 0.05 : 1} value={p[k]} onChange={e => onChange({ ...p, [k]: +e.target.value })} />
               </label>
             ))}
             <div className="flex gap-3">
@@ -211,7 +211,7 @@ function Toggle({ label, on, onChange, children }: { label: string; on: boolean;
       <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3">
         <span className="text-body font-medium">{label}</span>
         <input type="checkbox" role="switch" className="peer sr-only" checked={on} onChange={e => onChange(e.target.checked)} />
-        <span aria-hidden="true" className="relative h-7 w-12 shrink-0 rounded-pill bg-hairline transition-colors peer-checked:bg-ink peer-focus-visible:outline peer-focus-visible:outline-2 after:absolute after:left-1 after:top-1 after:h-5 after:w-5 after:rounded-pill after:bg-white after:transition-transform peer-checked:after:translate-x-5" />
+        <span aria-hidden="true" className="relative h-7 w-12 shrink-0 rounded-pill bg-hairline transition-colors peer-checked:bg-accent peer-focus-visible:outline peer-focus-visible:outline-2 after:absolute after:left-1 after:top-1 after:h-5 after:w-5 after:rounded-pill after:bg-white after:transition-transform peer-checked:after:translate-x-5" />
       </label>
       {on && children}
     </div>

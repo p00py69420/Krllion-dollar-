@@ -16,7 +16,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <nav aria-label="Admin" className="border-b border-hairline bg-canvas">
           <div className="mx-auto flex max-w-[1000px] flex-wrap items-center gap-2 px-4 py-2 text-small">
             <Link href="/admin?s=payment_claimed" className="pill">
-              Захиалга{fresh > 0 && <span className="ml-2 rounded-pill bg-accent px-2 py-0.5 font-semibold text-white" aria-label={`${fresh} new`}>{fresh} шинэ</span>}
+              Захиалга{fresh > 0 && <span className="ml-2 rounded-pill bg-accent px-2 py-0.5 font-semibold text-canvas" aria-label={`${fresh} new`}>{fresh} шинэ</span>}
             </Link>
             <Link href="/admin/payments" className="pill">Төлбөр</Link>
             <Link href="/admin/production" className="pill">Production</Link>

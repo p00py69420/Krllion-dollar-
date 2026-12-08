@@ -101,7 +101,7 @@ export function DateTimePicker({ value, onChange, lang, mode = 'datetime', noPas
               return (
                 <button key={k} type="button" disabled={disabled} aria-pressed={isSel} aria-label={`${view.y}.${pad(view.mo + 1)}.${pad(day)}`}
                   onClick={() => pick(day)}
-                  className={`h-10 rounded-pill text-small tabular-nums ${isSel ? 'bg-ink text-white font-semibold' : k === todayKey ? 'border border-ink' : ''} disabled:opacity-25`}>
+                  className={`h-10 rounded-pill text-small tabular-nums ${isSel ? 'bg-accent text-canvas font-semibold' : k === todayKey ? 'border border-ink' : ''} disabled:opacity-25`}>
                   {day}
                 </button>
               );

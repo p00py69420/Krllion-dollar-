@@ -10,7 +10,7 @@ import type { Story } from '@/stories/types';
 
 const COPY = {
   mn: {
-    kicker: 'Нэмэлт · Түүх сайт', title: 'Та хоёрын түүхийг вэб сайт болгоё',
+    kicker: 'Түүх сайт', title: 'Та хоёрын түүхийг вэб сайт болгоё',
     sub: 'Дурсгал + захидал дээрээ нэмж захиалаарай. Зураг, захидал, дуу, онцгой огноонуудаа илгээхэд бид гүйлгэх тусам нээгдэх, зөвхөн та хоёрт зориулсан түүхийг гараар бүтээнэ.',
     order: 'Messenger-ээр захиалах', see: 'Жишээ үзэх',
     examples: 'Жишээ түүхүүд', examplesSub: 'Гурвуулаа жинхэнэ сайт. Нээгээд, дуугаа асаагаад, аажуухан гүйлгээрэй.',
@@ -34,7 +34,7 @@ const COPY = {
     privacy: 'Сайт бүр хувийн холбоостой, хайлтын системд гарахгүй. Холбоосыг та л хуваалцана.'
   },
   en: {
-    kicker: 'Add-on · Story site', title: 'Your story, made into a website',
+    kicker: 'Story site', title: 'Your story, made into a website',
     sub: 'Add it to your keepsake + letter. Send us your photos, letters, songs and the dates that matter, and we hand-build one story that unfolds as it is scrolled, made for the two of you and nobody else.',
     order: 'Order on Messenger', see: 'See the examples',
     examples: 'Example stories', examplesSub: 'All three are real sites. Open one, turn the sound on and scroll slowly.',
@@ -74,27 +74,27 @@ export function StorySection({ lang }: { lang: Lang }) {
 
   return (
     <div id="stories" className="scroll-mt-20">
-        <section className="relative overflow-hidden bg-[#16121c] text-[#f6efe6]" aria-labelledby="st-h">
-          <div className="pointer-events-none absolute inset-0 opacity-60" style={{ background: 'radial-gradient(ellipse at 20% 0%, #5a2a3a 0%, transparent 55%), radial-gradient(ellipse at 90% 100%, #2a2a5c 0%, transparent 55%)' }} />
+        <section className="relative overflow-hidden border-t border-hairline" aria-labelledby="st-h">
+          <div className="pointer-events-none absolute inset-0 opacity-70" style={{ background: 'radial-gradient(ellipse 60% 50% at 80% 10%, rgba(232,184,114,.12), transparent 60%)' }} />
           <div className="relative mx-auto max-w-[1280px] px-6 pt-16 pb-20 lg:pt-24">
-            <p className="text-[14px] font-semibold text-[#e9a7b6]">{c.kicker}</p>
-            <h2 id="st-h" className="mt-3 max-w-[16ch] font-[family-name:var(--font-cormorant)] text-[clamp(2.6rem,6vw,5rem)] font-medium leading-[1.02] tracking-[-0.02em]">{c.title}</h2>
-            <p className="mt-6 max-w-[52ch] text-[17px] leading-relaxed text-[#d9cfc4]">{c.sub}</p>
+            <p className="font-[family-name:var(--font-hand)] text-[30px] leading-none text-accent">{c.kicker}</p>
+            <h2 id="st-h" className="mt-3 max-w-[16ch] text-display-xl">{c.title}</h2>
+            <p className="mt-6 max-w-[54ch] text-[17px] leading-relaxed text-muted">{c.sub}</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <OrderLink msg={msg} className="inline-flex h-12 items-center rounded-pill bg-[#f6efe6] px-6 text-[15px] font-semibold text-[#16121c] hover:bg-white">{c.order}</OrderLink>
-              <a href="#st-examples" className="inline-flex h-12 items-center rounded-pill border border-[#f6efe6]/40 px-6 text-[15px] font-medium hover:bg-white/10">{c.see}</a>
+              <OrderLink msg={msg} className="btn-primary">{c.order}</OrderLink>
+              <a href="#st-examples" className="btn-secondary">{c.see}</a>
             </div>
 
             <ul id="st-examples" className="mt-16 grid gap-6 sm:grid-cols-3 scroll-mt-28" aria-label={c.examples}>
               {examples.map((s, i) => <Cover key={s.slug} s={s} tilt={[-2.5, 1.5, -1][i % 3]} />)}
             </ul>
-            <p className="mt-6 text-[14px] text-[#bfb3a8]">{c.examplesSub}</p>
+            <p className="mt-6 text-small text-muted">{c.examplesSub}</p>
           </div>
         </section>
 
         <div className="mx-auto max-w-[1280px] px-6">
           <section className="py-20 grid gap-10 lg:grid-cols-[1fr_2fr]" aria-labelledby="st-inside">
-            <h2 id="st-inside" className="text-display-lg font-semibold">{c.inside}</h2>
+            <h2 id="st-inside" className="text-display-lg">{c.inside}</h2>
             <dl className="grid gap-x-10 gap-y-8 sm:grid-cols-2">
               {c.features.map(([t, d]) => (
                 <div key={t}><dt className="text-title font-semibold">{t}</dt><dd className="mt-1 text-small text-muted">{d}</dd></div>
@@ -103,11 +103,11 @@ export function StorySection({ lang }: { lang: Lang }) {
           </section>
 
           <section className="py-20 border-t border-hairline" aria-labelledby="st-how">
-            <h2 id="st-how" className="text-display-lg font-semibold">{c.how}</h2>
+            <h2 id="st-how" className="text-display-lg">{c.how}</h2>
             <ol className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
               {c.steps.map(([t, d], i) => (
                 <li key={t} className="flex gap-4">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-pill bg-surface-strong text-small font-semibold">{i + 1}</span>
+                  <span className="font-[family-name:var(--font-display)] text-[2.75rem] leading-[.8] text-accent">{i + 1}</span>
                   <div><h3 className="text-title font-semibold">{t}</h3><p className="mt-1 text-small text-muted">{d}</p></div>
                 </li>
               ))}
@@ -115,16 +115,16 @@ export function StorySection({ lang }: { lang: Lang }) {
           </section>
 
           <section id="st-prices" className="py-20 border-t border-hairline scroll-mt-24" aria-labelledby="price-h">
-            <h2 id="price-h" className="text-display-lg font-semibold">{c.prices}</h2>
+            <h2 id="price-h" className="text-display-lg">{c.prices}</h2>
             <p className="mt-2 text-small text-muted">{c.pricesSub}</p>
             <ul className="mt-8 grid gap-6 lg:grid-cols-3">
               {STORY_TIERS.map(tier => {
                 const tc = tier[lang];
                 return (
-                  <li key={tier.id} className={`card p-6 flex flex-col ${tier.featured ? 'border-2 border-ink' : ''}`}>
+                  <li key={tier.id} className={`card p-6 flex flex-col ${tier.featured ? 'border-accent/70 shadow-float' : ''}`}>
                     {tier.featured && <p className="mb-3 self-start rounded-pill bg-surface-strong px-3 py-1 text-badge font-semibold">{c.popular}</p>}
-                    <h3 className="text-display-sm font-semibold">{tc.name}</h3>
-                    <p className="mt-2 text-display-lg font-semibold">+{money(tier.price)}</p>
+                    <h3 className="font-[family-name:var(--font-display)] text-display-sm font-semibold">{tc.name}</h3>
+                    <p className="mt-2 font-[family-name:var(--font-display)] text-[2.5rem] leading-none font-semibold text-accent">+{money(tier.price)}</p>
                     <p className="text-small text-muted">{c.days(tier.days)}</p>
                     <ul className="mt-5 flex-1 divide-y divide-hairline-soft">
                       {tc.points.map(p => <li key={p} className="py-3 text-body">{p}</li>)}
@@ -158,7 +158,7 @@ function Cover({ s, tilt }: { s: Story; tilt: number }) {
             <p className="mt-1 text-[clamp(2rem,3.2vw,2.8rem)] leading-[1.02]" style={{ fontFamily: 'var(--f-display)' }}>{s.couple[0]} <span style={{ fontFamily: 'var(--f-hand)', color: s.theme.glow }}>&amp;</span> {s.couple[1]}</p>
           </div>
         </div>
-        <p className="mt-4 text-[14px] leading-relaxed text-[#d9cfc4]">{s.showcase?.blurb}</p>
+        <p className="mt-4 text-small leading-relaxed text-muted">{s.showcase?.blurb}</p>
       </Link>
     </li>
   );

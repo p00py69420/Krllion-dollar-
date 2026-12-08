@@ -25,7 +25,7 @@ export async function drawCard({ qr, recipient, line, code }: { qr: string; reci
   g.drawImage(img, (W - s) / 2, 520, s, s);
   g.font = `700 90px ${css('--font-caveat', 'cursive')}, cursive`; g.fillStyle = '#8E1B2E';
   g.fillText('Хайрт', W / 2, 1420);
-  g.font = `400 30px ${css('--font-inter', 'sans-serif')}, sans-serif`; g.fillStyle = '#6B5D55';
+  g.font = `400 30px ${css('--font-manrope', 'sans-serif')}, sans-serif`; g.fillStyle = '#6B5D55';
   g.fillText(code, W / 2, 1500);
   return c;
 }

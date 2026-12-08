@@ -15,7 +15,7 @@ type Props = { modelUrl: string | null; colorHex: string; names: string; qrUrl: 
 export default function KeepsakeViewer({ modelUrl, colorHex, names, qrUrl, qrArea, textArea, height = 340, label }: Props) {
   const kind = modelKind(modelUrl);
   return (
-    <div style={{ height }} className="relative w-full overflow-hidden rounded-card bg-[radial-gradient(circle_at_50%_35%,#ffffff,#eceae6)] touch-none" role="img" aria-label={label}>
+    <div style={{ height }} className="relative w-full overflow-hidden rounded-card bg-[radial-gradient(circle_at_50%_35%,#3a2f3c,#16121c)] touch-none" role="img" aria-label={label}>
       <Canvas dpr={[1, 2]} camera={{ position: [0, 10, 220], fov: 35, near: 0.1, far: 10000 }} gl={{ preserveDrawingBuffer: true }}>
         <ambientLight intensity={0.7} />
         <directionalLight position={[60, 120, 160]} intensity={1.6} />
@@ -95,7 +95,7 @@ function NamesDecal({ text, area, bodyHex }: { text: string; area: TextArea; bod
     let live = true;
     (async () => {
       const W = 1024, H = Math.max(64, Math.round((W * area.height) / area.width));
-      const family = getComputedStyle(document.documentElement).getPropertyValue('--font-inter').trim() || 'sans-serif';
+      const family = getComputedStyle(document.documentElement).getPropertyValue('--font-manrope').trim() || 'sans-serif';
       try { await document.fonts.load(`700 64px ${family}`, text || 'Ө'); } catch { /* use what's loaded */ }
       const c = document.createElement('canvas'); c.width = W; c.height = H;
       const g = c.getContext('2d')!;
