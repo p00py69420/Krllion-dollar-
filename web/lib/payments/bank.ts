@@ -11,7 +11,7 @@ export const bankProvider: PaymentProvider = {
   async verifyPayment() { return false; }
 };
 
-// No 0/O/1/I, so a code read aloud or typed from a screenshot can't be misread.
+// No 0/O/1/I, so a code said over the phone or typed from a screenshot can't be misread.
 const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 export const newOrderCode = () => 'HT-' + Array.from({ length: 5 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
 /** Base price + 1–99₮, so every open transfer has its own amount. If those 99 are all taken by unpaid

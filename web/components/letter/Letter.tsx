@@ -6,7 +6,7 @@ import { PAPER_HEX } from '@/lib/types';
 import { letterText } from '@/lib/i18n';
 import { FLOWER_IMAGES, TABLE_IMAGES } from '@/lib/assets';
 import { useReducedMotion, useStorage, writeStorage } from '@/lib/hooks';
-import { fmtDate, photoStyle, Bouquet, Candle, Petals, Butterflies, Envelope, Corners, MomentSheet, Sheet, ReadAloud, Voice, Reply } from './letter-parts';
+import { fmtDate, photoStyle, Bouquet, Candle, Petals, Butterflies, Envelope, Corners, MomentSheet, Sheet, Voice, Reply } from './letter-parts';
 
 
 export type LetterMode = 'live' | 'preview' | 'demo';
@@ -188,7 +188,6 @@ export function Letter({ view, mode, onReply, storageKey, compact }: Props) {
 
             <div className="hl-after hl-tools">
               {view.music?.kind === 'track' && <button type="button" className="hl-pill" aria-pressed={playing} onClick={toggleMusic}>{playing ? `♪ ${T.musicOff}` : `♪ ${T.musicOn}`}</button>}
-              <ReadAloud view={view} />
               {view.voiceUrl && <Voice src={view.voiceUrl} T={T} />}
             </div>
             {view.music?.kind === 'embed' && (
@@ -250,4 +249,4 @@ export function Letter({ view, mode, onReply, storageKey, compact }: Props) {
   );
 }
 
-export { Bouquet, Candle, Sheet, ReadAloud } from './letter-parts';
+export { Bouquet, Candle, Sheet } from './letter-parts';

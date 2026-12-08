@@ -7,7 +7,6 @@ import type { ISourceOptions } from '@tsparticles/engine';
 import type { LetterView, MomentView } from '@/lib/types';
 import { type LetterText } from '@/lib/i18n';
 import { songEmbed } from '@/lib/song';
-import { useHydrated } from '@/lib/hooks';
 import type { LetterMode } from './Letter';
 
 const MapView = dynamic(() => import('./MapView').then(m => m.MapView), { ssr: false, loading: () => <div className="hl-map" style={{ height: 180 }} /> });
@@ -219,27 +218,6 @@ export function Sheet({ children, onClose, T, label, from, rot }: { children: Re
 /* ---------- extras ---------- */
 
 /** Reads the letter with the browser's own voice (Web Speech API). Hidden where unsupported. */
-export function ReadAloud({ view }: { view: Pick<LetterView, 'lang' | 'recipient' | 'body' | 'signature'> }) {
-  const ok = useHydrated() && 'speechSynthesis' in window;
-  const [on, setOn] = useState(false);
-  useEffect(() => () => { try { speechSynthesis.cancel(); } catch { /* ignore */ } }, []);
-  if (!ok) return null;
-  const label = view.lang === 'en' ? (on ? 'Stop reading' : 'Read aloud') : on ? 'Зогсоох' : 'Чанга уншуулах';
-  const toggle = () => {
-    if (on) { speechSynthesis.cancel(); setOn(false); return; }
-    const u = new SpeechSynthesisUtterance(`${view.recipient}. ${view.body}. ${view.signature}`);
-    u.lang = view.lang === 'en' ? 'en-US' : 'mn-MN';
-    const voice = speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith(view.lang === 'en' ? 'en' : 'mn'));
-    if (voice) u.voice = voice;
-    u.rate = 0.95;
-    u.onend = u.onerror = () => setOn(false);
-    speechSynthesis.cancel();
-    speechSynthesis.speak(u);
-    setOn(true);
-  };
-  return <button type="button" className="hl-pill" onClick={toggle} aria-pressed={on}>{label}</button>;
-}
-
 export function Voice({ src, T }: { src: string; T: LetterText }) {
   const a = useRef<HTMLAudioElement | null>(null);
   const [on, setOn] = useState(false);

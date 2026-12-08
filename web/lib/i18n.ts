@@ -60,7 +60,7 @@ export const dict = {
     draftMissing: 'Энэ ноорог энэ төхөөрөмж дээр алга',
     draftMissingBody: 'Ноорог түүнийг эхлүүлсэн төхөөрөмжийн хөтөч дээр хадгалагддаг. Тэр төхөөрөмжөөсөө нээнэ үү, эсвэл шинээр эхлээрэй.',
     backToShop: 'Дэлгүүр рүү буцах',
-    previewRibbon: 'Урьдчилан үзэх', backToEditor: 'Засварлах руу буцах', readAloud: 'Чанга уншуулах', stopReading: 'Зогсоох',
+    previewRibbon: 'Урьдчилан үзэх', backToEditor: 'Засварлах руу буцах',
     // get my letter
     getLetter: 'Захидлаа авах', getLetterSub: 'Нэр, утсаа үлдээгээрэй. Төлбөрийн мэдээлэл дараагийн хуудсанд гарна.',
     yourName: 'Таны нэр', phone: 'Утасны дугаар', phoneHint: '8 оронтой дугаар', phoneBad: 'Утасны дугаар 8 оронтой байх ёстой.', phoneBusy: 'Энэ дугаар дээр төлөгдөөгүй 3 захиалга байна. Эхлээд тэдгээрийг төлөх эсвэл 48 цаг хүлээнэ үү.',
@@ -204,7 +204,7 @@ export const dict = {
     draftMissing: "This draft isn't on this device",
     draftMissingBody: 'Drafts are kept in the browser where they were started. Open it on that device, or start a new one.',
     backToShop: 'Back to the shop',
-    previewRibbon: 'Preview', backToEditor: 'Back to editing', readAloud: 'Read aloud', stopReading: 'Stop',
+    previewRibbon: 'Preview', backToEditor: 'Back to editing',
     getLetter: 'Get my letter', getLetterSub: "Leave your name and phone. Payment details are on the next page.",
     yourName: 'Your name', phone: 'Phone number', phoneHint: '8 digits', phoneBad: 'The phone number must be 8 digits.', phoneBusy: 'This number already has 3 unpaid orders. Pay for those first, or wait 48 hours.',
     emailOpt: 'Email (optional)', emailHint: "We'll tell you when the letter is ready.", nameNeeded: 'Add your name.',
