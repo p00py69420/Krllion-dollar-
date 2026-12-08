@@ -3,16 +3,18 @@ import bcrypt from 'bcryptjs';
 import { grantCookieName, grantFor } from '@/lib/token';
 import { clientIp, rateLimit } from '@/lib/server';
 import { letterByToken } from '@/lib/letter';
-import { body, fail } from '@/lib/http';
+import { fail } from '@/lib/http';
+import { parseBody, Unlock } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
 /** Check a letter's password. 5 tries per 15 minutes per link + IP. */
 export async function POST(req: Request) {
-  const b = await body(req);
-  const token = String(b.token || ''), password = String(b.password || '').slice(0, 200);
+  const b = await parseBody(req, Unlock);
+  if (!b) return fail('wrong', 401);
+  const { token, password } = b;
   const L = await letterByToken(token);
-  if (!L || !password) return fail('wrong', 401);
+  if (!L) return fail('wrong', 401);
   const rl = await rateLimit('unlock', L.tokenHash + '|' + (await clientIp()), 5, 15);
   if (!rl.ok) return fail('rate', 429);
   const good = !!L.draft.password_hash && L.tpl.features.password && (await bcrypt.compare(password, L.draft.password_hash));

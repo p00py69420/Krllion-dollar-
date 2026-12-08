@@ -1,7 +1,8 @@
 import { db, listTemplates, signedUrls } from '@/lib/server';
 import { draftFromRequest } from '@/lib/draft-api';
 import { sanitizeContent } from '@/lib/content';
-import { body, fail, logError, ok } from '@/lib/http';
+import { fail, logError, ok } from '@/lib/http';
+import { parseBody, SaveDraft } from '@/lib/validation';
 import { OPEN } from '@/lib/orders';
 
 export const dynamic = 'force-dynamic';
@@ -28,11 +29,12 @@ export async function PUT(req: Request, { params }: P) {
   const { id } = await params;
   const d = await draftFromRequest(req, id);
   if (!d) return fail('not_found', 404);
-  const b = await body(req);
+  const b = await parseBody(req, SaveDraft);
+  if (!b) return fail('invalid');
   const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
   if (b.content !== undefined) patch.content = sanitizeContent(b.content, id);
   if (b.unlockAt !== undefined) {
-    const t = b.unlockAt ? new Date(String(b.unlockAt)) : null;
+    const t = b.unlockAt ? new Date(b.unlockAt) : null;
     patch.unlock_at = t && !isNaN(+t) ? t.toISOString() : null;
   }
   if (b.voicePath !== undefined) {

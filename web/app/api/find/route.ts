@@ -1,6 +1,7 @@
 import { db, rateLimit, clientIp } from '@/lib/server';
 import { hashToken, newToken } from '@/lib/token';
-import { body, fail, ok } from '@/lib/http';
+import { fail, ok } from '@/lib/http';
+import { Find, parseBody } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,10 +10,9 @@ export async function POST(req: Request) {
   const rl = await rateLimit('find', await clientIp(), 5, 15);
   if (!rl.ok) return fail('rate', 429);
   await rl.fail();
-  const b = await body(req);
-  const phone = String(b.phone || '').replace(/\D/g, '');
-  const code = String(b.code || '').trim().toUpperCase().replace(/^HT-?/, 'HT-');
-  if (!/^[0-9]{8}$/.test(phone) || !/^HT-[2-9A-HJ-NP-Z]{5}$/.test(code)) return fail('not_found', 404);
+  const b = await parseBody(req, Find);
+  if (!b) return fail('not_found', 404);
+  const { phone, code } = b;
   const { data } = await db().from('orders').select('id').eq('code', code).eq('phone', phone).maybeSingle();
   if (!data) return fail('not_found', 404);
   const secret = newToken();

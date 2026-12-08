@@ -1,6 +1,7 @@
 import { db } from '@/lib/server';
 import { orderBySecret } from '@/lib/orders';
-import { body, fail, logError, ok } from '@/lib/http';
+import { fail, logError, ok } from '@/lib/http';
+import { parseBody, ScreenshotRequest } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,8 +10,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ secret:
   const o = await orderBySecret((await params).secret);
   if (!o) return fail('not_found', 404);
   if (o.status !== 'awaiting_payment') return fail('status', 409);
-  const ext = String((await body(req)).ext || '').toLowerCase();
-  if (!['jpg', 'jpeg', 'png', 'webp'].includes(ext)) return fail('type');
+  const b = await parseBody(req, ScreenshotRequest);
+  if (!b) return fail('type');
+  const { ext } = b;
   const path = `orders/${o.id}/transfer-${Date.now()}.${ext}`;
   const { data, error } = await db().storage.from('media').createSignedUploadUrl(path);
   if (error || !data) { logError('shot url', error); return fail('server', 500); }
