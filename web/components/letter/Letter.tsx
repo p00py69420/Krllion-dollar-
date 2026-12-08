@@ -94,8 +94,11 @@ export function Letter({ view, mode, onReply, storageKey, compact }: Props) {
     const rise = sheet.offsetTop + sheet.offsetHeight + 8;
     const sr = sheet.getBoundingClientRect(), lr = letter.getBoundingClientRect();
     const k = sr.width / lr.width;
-    // The letter starts exactly where the risen sheet is, at the sheet's size, folded (top third showing).
+    // The letter starts exactly where the risen sheet is, at the sheet's width.
     const from = { x: sr.left - lr.left, y: sr.top - rise - lr.top, scale: k };
+    // Folded, the letter shows exactly the sheet's height, so the swap is invisible; it then unfolds in two steps.
+    const shut = Math.max(0, 100 - (sr.height / (lr.height * k)) * 100);
+    const half = shut / 2;
     const lines = q('.hl-dear, .hl-line, .hl-sign');
     const after = q('.hl-card-slot, .hl-after, .hl-reply');
     const finish = () => {
@@ -104,7 +107,7 @@ export function Letter({ view, mode, onReply, storageKey, compact }: Props) {
       setPhase('open');
     };
     const t = gsap.timeline({ defaults: { ease: 'power2.out' }, onComplete: finish });
-    t.set(letter, { visibility: 'visible', autoAlpha: 0, zIndex: 5, transformOrigin: '0 0', ...from, clipPath: 'inset(0% 0% 67% 0%)' })
+    t.set(letter, { visibility: 'visible', autoAlpha: 0, zIndex: 5, transformOrigin: '0 0', ...from, clipPath: `inset(0% 0% ${shut}% 0%)` })
       .set(lines, { opacity: 0 })
       .set(after, { autoAlpha: 0, y: 18 })
       // 1. seal cracks (0 – 0.4 s)
@@ -126,7 +129,7 @@ export function Letter({ view, mode, onReply, storageKey, compact }: Props) {
       .to(letter, { x: 0, y: 0, scale: 1, duration: 0.54, ease: 'power2.inOut' }, 1.76)
       .to(q('.hl-env-back, .hl-env-front, .hl-env-flap, .hl-env-to'), { y: 40, autoAlpha: 0, duration: 0.45, ease: 'power1.in' }, 1.8)
       // 5. the letter unfolds, two folds (2.3 – 2.78 s), and the table comes a little closer
-      .to(letter, { clipPath: 'inset(0% 0% 34% 0%)', duration: 0.22, ease: 'power1.inOut' }, 2.3)
+      .to(letter, { clipPath: `inset(0% 0% ${half}% 0%)`, duration: 0.22, ease: 'power1.inOut' }, 2.3)
       .to(letter, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.26, ease: 'power1.out' }, 2.52)
       .fromTo(q('.hl-fold'), { opacity: 0.55 }, { opacity: 0, duration: 0.4, ease: 'power1.in' }, 2.4)
       .to(q('.hl-scene'), { scale: 1.04, duration: 1.0, ease: 'power1.inOut' }, 2.3)
