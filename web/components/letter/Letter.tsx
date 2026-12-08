@@ -41,6 +41,9 @@ const PETAL_COLORS: Record<Flower, string[]> = {
   tulip: ['#D8402F', '#F07A62', '#F7B6A6'], lavender: ['#8C6BC0', '#B9A1E0', '#DCCFF2']
 };
 
+/** How far the sheet slides out of the envelope (share of its height): enough to read as "out", still on screen. */
+const SLIDE = 0.5;
+
 export function Letter({ view, mode, onReply, storageKey, compact }: Props) {
   const T = letterText[view.lang] ?? letterText.mn;
   const reduce = useReducedMotion();
@@ -91,7 +94,7 @@ export function Letter({ view, mode, onReply, storageKey, compact }: Props) {
     // Where the sheet will be once it has slid up, and where the letter really is: the letter starts there, the size of the sheet.
     const sr = sheet.getBoundingClientRect(), lr = letter.getBoundingClientRect();
     const k = sr.width / lr.width;
-    const from = { x: sr.left - lr.left, y: sr.top - sr.height * 0.7 - lr.top, scale: k };
+    const from = { x: sr.left - lr.left, y: sr.top - sr.height * SLIDE - lr.top, scale: k };
     const lines = q('.hl-dear, .hl-line, .hl-sign');
     const after = q('.hl-card-slot, .hl-after, .hl-reply');
     const finish = () => {
@@ -110,10 +113,10 @@ export function Letter({ view, mode, onReply, storageKey, compact }: Props) {
       .to(q('.hl-seal-r'), { x: 26, y: 24, rotation: 24, autoAlpha: 0, duration: 0.26, ease: 'power2.in' }, 0.16)
       .to(q('.hl-tap'), { autoAlpha: 0, duration: 0.2 }, 0.1)
       // 2. flap opens around its top edge (0.6 s); behind the sheet once it's edge-on
-      .to(q('.hl-env-flap'), { rotateX: 180, transformPerspective: 700, duration: 0.6 }, 0.4)
+      .to(q('.hl-env-flap'), { rotateX: 180, transformPerspective: 1600, duration: 0.6 }, 0.4)
       .set(q('.hl-env-flap'), { zIndex: 0 }, 0.62)
       // 3. sheet slides up out of the envelope (0.7 s), envelope sinks and fades
-      .to(sheet, { yPercent: -70, duration: 0.7 }, 0.95)
+      .to(sheet, { yPercent: -SLIDE * 100, duration: 0.7 }, 0.95)
       .to(q('.hl-env-back, .hl-env-front, .hl-env-flap, .hl-env-to'), { y: 36, autoAlpha: 0, duration: 0.45, ease: 'power1.in' }, 1.4)
       // 4. the letter takes the sheet's place, grows into position and unfolds (two folds, 0.6 s); the table comes closer
       .to(letter, { autoAlpha: 1, duration: 0.12, ease: 'none' }, 1.62)
