@@ -148,6 +148,7 @@ export function Letter({ view, mode, onReply, storageKey, compact }: Props) {
                     return (
                       <li key={m.id} className="hl-card-slot" style={{ ['--r' as string]: rot + 'deg', ['--dy' as string]: ((i * 23) % 17) - 8 + 'px' }}>
                         <button type="button" className={`hl-card${seen.includes(m.id) ? ' is-seen' : ''}`} onClick={e => openMoment(i, e.currentTarget, rot)} aria-label={m.title || `${T.moments} ${i + 1}`}>
+                          {/* eslint-disable-next-line @next/next/no-img-element -- private photo (signed URL): must not go through the shared image optimizer cache */}
                           {m.photoUrl ? <span className="hl-card-photo"><img src={m.photoUrl} alt="" loading="lazy" style={photoStyle(m)} /></span> : <span className="hl-card-blank" aria-hidden="true">{i + 1}</span>}
                           <span className="hl-card-title">{m.title || ' '}</span>
                           {m.date && <span className="hl-card-date">{fmtDate(m.date, view.lang)}</span>}

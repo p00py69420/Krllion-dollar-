@@ -32,11 +32,12 @@ export const Bouquet = memo(function Bouquet({ images, extra, className, seed }:
   return (
     <div className={className} aria-hidden="true">
       {stems.map((s, i) => (
+        // eslint-disable-next-line @next/next/no-img-element -- absolutely positioned cut-outs, already sized webp; layout depends on natural size
         <img key={i} src={s.src} alt="" draggable={false} style={{ transform: `translateX(${s.x}%) rotate(${s.rot}deg) scale(${s.s})`, zIndex: s.z }} />
       ))}
     </div>
   );
-);
+});
 
 
 export function Candle() {
@@ -85,7 +86,7 @@ export const Petals = memo(function Petals({ colors }: { colors: string[] }) {
     return () => { cancelled = true; container?.destroy(); };
   }, [colors]);
   return <div ref={ref} className="hl-petals" aria-hidden="true" />;
-);
+});
 
 
 /** Garden and Heirloom: two butterflies drifting over the table. */
@@ -111,7 +112,7 @@ export const Butterflies = memo(function Butterflies() {
       <div className="hl-bf hl-bf-2">{wing('#7FA6C9', '#BFD5E8')}</div>
     </div>
   );
-);
+});
 
 
 /* ---------- envelope + seal ---------- */
@@ -148,14 +149,14 @@ export const Seal = memo(function Seal() {
       <path d="M40 53 C 31 46 25 40 25 33.5 C 25 28 29.5 25 33.5 25 C 36.5 25 39 27 40 29.5 C 41 27 43.5 25 46.5 25 C 50.5 25 55 28 55 33.5 C 55 40 49 46 40 53z" fill="var(--wax-lo)" opacity=".75" />
     </svg>
   );
-);
+});
 
 
 /** Gold corner ornaments, drawn for Хайрт (no third-party artwork). */
 export const Corners = memo(function Corners() {
   const c = <svg viewBox="0 0 60 60"><path d="M4 56 V22 C 4 12 12 4 22 4 H56" /><path d="M12 56 V26 C 12 18 18 12 26 12 H56" /><path d="M20 20 C 26 14 34 16 32 24 C 30 30 22 28 24 22" /><circle cx="4" cy="56" r="2.4" /><circle cx="56" cy="4" r="2.4" /></svg>;
   return <div className="hl-corners" aria-hidden="true"><i>{c}</i><i>{c}</i><i>{c}</i><i>{c}</i></div>;
-);
+});
 
 
 /* ---------- moments ---------- */
@@ -164,6 +165,7 @@ export function MomentSheet({ m, T, lang, from, rot, onClose }: { m: MomentView;
   const song = songEmbed(m.song);
   return (
     <Sheet onClose={onClose} T={T} label={m.title || T.moments} from={from} rot={rot}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- private photo (signed URL): must not go through the shared image optimizer cache */}
       {m.photoUrl && <div className="hl-photo"><img src={m.photoUrl} alt={m.title} style={photoStyle(m)} /></div>}
       {m.date && <p className="hl-m-date">{fmtDate(m.date, lang)}</p>}
       {m.title && <h2 className="hl-m-title">{m.title}</h2>}
