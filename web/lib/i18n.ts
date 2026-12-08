@@ -64,7 +64,7 @@ export const dict = {
     previewRibbon: 'Урьдчилан үзэх', backToEditor: 'Засварлах руу буцах', readAloud: 'Чанга уншуулах', stopReading: 'Зогсоох',
     // get my letter
     getLetter: 'Захидлаа авах', getLetterSub: 'Нэр, утсаа үлдээгээрэй. Төлбөрийн мэдээлэл дараагийн хуудсанд гарна.',
-    yourName: 'Таны нэр', phone: 'Утасны дугаар', phoneHint: '8 оронтой дугаар', phoneBad: 'Утасны дугаар 8 оронтой байх ёстой.',
+    yourName: 'Таны нэр', phone: 'Утасны дугаар', phoneHint: '8 оронтой дугаар', phoneBad: 'Утасны дугаар 8 оронтой байх ёстой.', phoneBusy: 'Энэ дугаар дээр төлөгдөөгүй 3 захиалга байна. Эхлээд тэдгээрийг төлөх эсвэл 48 цаг хүлээнэ үү.',
     emailOpt: 'Имэйл (заавал биш)', emailHint: 'Захидал бэлэн болоход мэдэгдэнэ.', nameNeeded: 'Нэрээ бичнэ үү.',
     toPayment: 'Төлбөр рүү', fixFirst: 'Үргэлжлүүлэхээс өмнө засах зүйл байна:',
     needRecipient: 'Хүлээн авагчийн нэрийг бичнэ үү.', needBody: 'Захидлаа бичнэ үү.',
@@ -172,7 +172,7 @@ export const dict = {
     backToShop: 'Back to the shop',
     previewRibbon: 'Preview', backToEditor: 'Back to editing', readAloud: 'Read aloud', stopReading: 'Stop',
     getLetter: 'Get my letter', getLetterSub: "Leave your name and phone. Payment details are on the next page.",
-    yourName: 'Your name', phone: 'Phone number', phoneHint: '8 digits', phoneBad: 'The phone number must be 8 digits.',
+    yourName: 'Your name', phone: 'Phone number', phoneHint: '8 digits', phoneBad: 'The phone number must be 8 digits.', phoneBusy: 'This number already has 3 unpaid orders. Pay for those first, or wait 48 hours.',
     emailOpt: 'Email (optional)', emailHint: "We'll tell you when the letter is ready.", nameNeeded: 'Add your name.',
     toPayment: 'Continue to payment', fixFirst: 'Fix these first:',
     needRecipient: "Add the recipient's name.", needBody: 'Write your letter.',

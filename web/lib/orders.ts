@@ -35,11 +35,14 @@ export async function createOrder(o: { draftId: string; template: Template; name
   await expireStale();
   const { data: open } = await db().from('orders').select('code').eq('draft_id', o.draftId).in('status', OPEN).maybeSingle();
   if (open) return { error: 'open' as const, code: open.code as string };
-  for (let i = 0; i < 15; i++) {
+  // At most 3 unpaid orders per phone number, so one person can't tie up the unique amounts.
+  const { count } = await db().from('orders').select('id', { count: 'exact', head: true }).eq('phone', o.phone).in('status', OPEN);
+  if ((count ?? 0) >= 3) return { error: 'phone_busy' as const };
+  for (let i = 0; i < 30; i++) {
     const secret = newToken();
     const { data, error } = await db().from('orders').insert({
       draft_id: o.draftId, template_id: o.template.id, code: newOrderCode(), base_amount_mnt: base,
-      amount_mnt: uniqueAmount(base), customer_name: o.name, phone: o.phone, email: o.email,
+      amount_mnt: uniqueAmount(base, i >= 10), customer_name: o.name, phone: o.phone, email: o.email,
       keepsake: k?.stored ?? null, keepsake_mnt: k?.keepsakeMnt ?? 0, delivery_mnt: k?.deliveryMnt ?? 0,
       order_secret_hash: hashToken(secret)
     }).select('code').single();

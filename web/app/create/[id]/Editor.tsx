@@ -420,7 +420,7 @@ export function OrderStep({ d, id, editKey, lang, tpl, flush, onDone, keepsake, 
     setBusy(false);
     if (r.ok) return onDone(r.data.secret, r.data.code);
     const e2 = r.data.error;
-    setErrs(e2 === 'content' ? r.data.problems ?? [] : e2 === 'open' ? [d.openOrder(String((r.data as { code?: string }).code))] : e2 === 'phone' ? [d.phoneBad] : e2 === 'keepsake_names' ? [d.ksNamesBad] : e2 === 'keepsake_delivery' ? [d.ksDeliveryBad] : e2 === 'rate' ? [d.tooMany] : r.status === 0 ? [d.network] : [d.errBody]);
+    setErrs(e2 === 'content' ? r.data.problems ?? [] : e2 === 'open' ? [d.openOrder(String((r.data as { code?: string }).code))] : e2 === 'phone' ? [d.phoneBad] : e2 === 'phone_busy' ? [d.phoneBusy] : e2 === 'keepsake_names' ? [d.ksNamesBad] : e2 === 'keepsake_delivery' ? [d.ksDeliveryBad] : e2 === 'rate' ? [d.tooMany] : r.status === 0 ? [d.network] : [d.errBody]);
   };
   const saved = useMemo(() => { try { return JSON.parse(localStorage.getItem('hairt:me') || '{}'); } catch { return {}; } }, []);
   useEffect(() => { if (saved.name) setName(saved.name); if (saved.phone) setPhone(saved.phone); }, [saved]);

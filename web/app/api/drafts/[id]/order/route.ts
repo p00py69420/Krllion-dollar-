@@ -32,6 +32,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const k = p.data.keepsake ? await checkKeepsake(p.data.keepsake) : null;
   if (k && 'error' in k) return fail(k.error!);
   const r = await createOrder({ draftId: id, template: tpl, name, phone, email: email || null, keepsake: k });
-  if ('error' in r) return r.error === 'open' ? fail('open', 409, { code: r.code }) : fail('server', 500);
+  if ('error' in r) return r.error === 'open' ? fail('open', 409, { code: r.code }) : r.error === 'phone_busy' ? fail('phone_busy', 429) : fail('server', 500);
   return ok({ secret: r.secret, code: r.code });
 }

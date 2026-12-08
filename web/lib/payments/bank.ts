@@ -14,8 +14,9 @@ export const bankProvider: PaymentProvider = {
 // No 0/O/1/I, so a code read aloud or typed from a screenshot can't be misread.
 const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
 export const newOrderCode = () => 'HT-' + Array.from({ length: 5 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
-/** Base price + 1–99₮, so every open transfer has its own amount. */
-export const uniqueAmount = (base: number) => base + randomInt(1, 100);
+/** Base price + 1–99₮, so every open transfer has its own amount. If those 99 are all taken by unpaid
+    orders (busy day, or someone placing fake orders), fall back to +100–999₮ instead of refusing the order. */
+export const uniqueAmount = (base: number, wide = false) => base + (wide ? randomInt(100, 1000) : randomInt(1, 100));
 
 export function bankDetails() {
   const name = process.env.BANK_NAME, account = process.env.BANK_ACCOUNT_NUMBER, holder = process.env.BANK_ACCOUNT_HOLDER;
