@@ -18,14 +18,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   const s = TABS.includes((await searchParams).s as OrderStatus) ? ((await searchParams).s as OrderStatus) : 'payment_claimed';
   await expireStale();
-  const [{ data }, counts, { data: tpls }] = await Promise.all([
+  const [{ data }, counts] = await Promise.all([
     db().from('orders').select('*').eq('status', s).order('created_at', { ascending: false }).limit(100),
-    Promise.all(TABS.map(async st => (await db().from('orders').select('id', { count: 'exact', head: true }).eq('status', st)).count ?? 0)),
-    db().from('templates').select('id, name_en')
+    Promise.all(TABS.map(async st => (await db().from('orders').select('id', { count: 'exact', head: true }).eq('status', st)).count ?? 0))
   ]);
   const orders = (data ?? []) as OrderRow[];
   const shots = await signedUrls(orders.map(o => o.screenshot_path ?? ''), 600);
-  const tname = Object.fromEntries((tpls ?? []).map(x => [x.id, x.name_en]));
   const { data: replies } = await db().from('replies').select('order_id, body').in('order_id', orders.map(o => o.id).concat('00000000-0000-0000-0000-000000000000'));
   const replyOf = Object.fromEntries((replies ?? []).map(r => [r.order_id, r.body]));
 
@@ -46,7 +44,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               <li key={o.id} className="card p-4 grid gap-3 sm:grid-cols-[1fr_200px]">
                 <div className="grid gap-1 text-small">
                   <p className="text-display-sm font-semibold tabular-nums">{o.payment_code ?? '—'} · {money(o.amount_mnt)} <span className="text-small font-normal text-muted">{o.code}</span></p>
-                  <p>{tname[o.template_id] ?? '—'} · {o.customer_name} · <a className="underline" href={`tel:${o.phone}`}>{o.phone}</a>{o.email ? ` · ${o.email}` : ''}</p>
+                  <p>{o.keepsake ? 'Дурсгал + захидал' : 'Дижитал'}{o.ready_on ? ` · бэлэн ${o.ready_on.slice(5).replace('-', '.')}` : ''} · {o.customer_name} · <a className="underline" href={`tel:${o.phone}`}>{o.phone}</a>{o.email ? ` · ${o.email}` : ''}</p>
                   <p className="text-muted">Created {fmt(o.created_at)}{o.claimed_at ? ` · claimed ${fmt(o.claimed_at)}` : ''}{o.paid_at ? ` · paid ${fmt(o.paid_at)}` : ''}{o.opened_at ? ` · opened ${fmt(o.opened_at)}` : ''}</p>
                   {o.keepsake && <p>+ Keepsake: {o.keepsake.product.name_en}, {o.keepsake.color?.name_en}, “{o.keepsake.names}”, {o.keepsake.delivery.method === 'delivery' ? `delivery to ${o.keepsake.delivery.district}` : 'pickup'} · {money(o.keepsake_mnt)} + delivery {money(o.delivery_mnt)}</p>}
                   {o.reject_reason && <p>Reason: {o.reject_reason}</p>}

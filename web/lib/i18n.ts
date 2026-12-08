@@ -56,7 +56,6 @@ export const dict = {
     unlockAt: 'Нээгдэх өдөр', unlockHint: 'Энэ өдөр хүртэл хүлээн авагч тоолуур харна.',
     voice: 'Дуут зурвас', voiceHint: 'Утсаараа бичсэн 2 минут хүртэлх бичлэг.', voiceTooLong: 'Бичлэг 2 минутаас урт байна.', addVoice: 'Бичлэг нэмэх', removeVoice: 'Бичлэгийг хасах',
     openWhen: '«Ийм үед нээгээрэй» захидлууд', openWhenPh: 'Жишээ нь: Намайг санахдаа нээгээрэй', addOpenWhen: 'Захидал нэмэх',
-    availableIn: (n: string) => `${n} загварт багтсан`, upgradeTo: (n: string, p: string) => `${n} болгох (${p})`, keepsContent: 'Бичсэн бүх зүйл чинь хадгалагдана.',
     saving: 'Хадгалж байна…', savedAll: 'Хадгалагдсан', saveFailed: 'Хадгалж чадсангүй. Холболтоо шалгаад дахин оролдоно уу.',
     draftMissing: 'Энэ ноорог энэ төхөөрөмж дээр алга',
     draftMissingBody: 'Ноорог түүнийг эхлүүлсэн төхөөрөмжийн хөтөч дээр хадгалагддаг. Тэр төхөөрөмжөөсөө нээнэ үү, эсвэл шинээр эхлээрэй.',
@@ -68,7 +67,7 @@ export const dict = {
     emailOpt: 'Имэйл (заавал биш)', emailHint: 'Захидал бэлэн болоход мэдэгдэнэ.', nameNeeded: 'Нэрээ бичнэ үү.',
     toPayment: 'Төлбөр рүү', fixFirst: 'Үргэлжлүүлэхээс өмнө засах зүйл байна:',
     needRecipient: 'Хүлээн авагчийн нэрийг бичнэ үү.', needBody: 'Захидлаа бичнэ үү.',
-    tooManyMoments: (n: number) => `Энэ загварт ${n} хүртэл дурсамж багтана.`,
+    tooManyMoments: (n: number) => `Захидалд ${n} хүртэл дурсамж багтана.`,
     openOrder: (c: string) => `Энэ захидалд нээлттэй захиалга (${c}) байна. Захиалгаа «Захиалгаа олох» хуудаснаас нээнэ үү.`,
     // one product
     productName: 'Дурсгал + захидал',
@@ -201,7 +200,6 @@ export const dict = {
     unlockAt: 'Opens on', unlockHint: 'Until this date they see a countdown.',
     voice: 'Voice note', voiceHint: 'A recording from your phone, up to 2 minutes.', voiceTooLong: 'The recording is longer than 2 minutes.', addVoice: 'Add a recording', removeVoice: 'Remove recording',
     openWhen: '"Open when…" letters', openWhenPh: 'For example: Open when you miss me', addOpenWhen: 'Add a letter',
-    availableIn: (n: string) => `Available in ${n}`, upgradeTo: (n: string, p: string) => `Upgrade to ${n} (${p})`, keepsContent: 'Everything you wrote stays.',
     saving: 'Saving…', savedAll: 'Saved', saveFailed: "Couldn't save. Check your connection and try again.",
     draftMissing: "This draft isn't on this device",
     draftMissingBody: 'Drafts are kept in the browser where they were started. Open it on that device, or start a new one.',
@@ -212,7 +210,7 @@ export const dict = {
     emailOpt: 'Email (optional)', emailHint: "We'll tell you when the letter is ready.", nameNeeded: 'Add your name.',
     toPayment: 'Continue to payment', fixFirst: 'Fix these first:',
     needRecipient: "Add the recipient's name.", needBody: 'Write your letter.',
-    tooManyMoments: (n: number) => `This template holds up to ${n} moments.`,
+    tooManyMoments: (n: number) => `A letter holds up to ${n} moments.`,
     openOrder: (c: string) => `This letter already has an open order (${c}). Open it from "Find my order".`,
     // one product
     productName: 'Keepsake + letter',

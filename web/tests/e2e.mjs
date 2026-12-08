@@ -17,9 +17,11 @@ const j = async (path, { method = 'GET', body, key } = {}) => {
 };
 try {
   // 1. pages
-  const pages = [['/', 'Хайртдаа'], ['/templates/note', 'Тэмдэглэл'], ['/templates/letter', 'Захидал'], ['/templates/garden', 'Цэцэрлэг'], ['/templates/heirloom', 'Өв'], ['/stories', 'Үнэ'], ['/s/saraa-temuulen', 'Сараа'], ['/s/anu-bold', 'Ану'], ['/s/emma-leo', 'Emma'], ['/find', 'Захиалгаа олох'], ['/credits', 'Credits'], ['/admin', 'Admin'], ['/admin/setup', 'Admin password'], ['/admin/production', ''], ['/admin/keepsakes', ''], ['/create/00000000-0000-0000-0000-000000000000', '']];
+  const pages = [['/', 'Дурсгал + захидал'], ['/stories', 'Үнэ'], ['/s/saraa-temuulen', 'Сараа'], ['/s/anu-bold', 'Ану'], ['/s/emma-leo', 'Emma'], ['/find', 'Захиалгаа олох'], ['/credits', 'Credits'], ['/admin', 'Admin'], ['/admin/setup', 'Admin password'], ['/admin/production', ''], ['/admin/keepsakes', ''], ['/admin/settings', ''], ['/admin/payments', ''], ['/create/00000000-0000-0000-0000-000000000000', '']];
   for (const [p, t] of pages) { const r = await j(p); ok(`page ${p}`, (r.s === 200 && (!t || r.text.includes(t))) || (p.startsWith('/admin/') && [200, 307].includes(r.s)), `status ${r.s}`); }
-  const nf = await j('/templates/nope'); ok('unknown template is 404', nf.s === 404, `status ${nf.s}`);
+  const home = await j('/');
+  ok('no tier names or "price not set" on the shop', !/Тэмдэглэл|Цэцэрлэг|Heirloom|Garden|Үнэ тохируулагдаагүй/.test(home.text));
+  const old = await j('/templates/garden'); ok('old template link redirects to the shop', [307, 308].includes(old.s) && (old.h.get('location') || '').endsWith('/'), `status ${old.s}`);
   const ns = await j('/s/nope-nope'); ok('unknown story is 404', ns.s === 404, `status ${ns.s}`);
   for (const a of ['/assets/table-oak.webp', '/assets/table-walnut.webp', '/assets/flowers/rose-1.webp', '/assets/flowers/peony-1.webp', '/assets/flowers/lily-1.webp', '/assets/flowers/lavender-1.webp', '/assets/flowers/tulip-drawn.webp', '/fonts/keepsake-names.typeface.json', '/robots.txt', '/stories/saraa-temuulen/p01-steppe.webp']) {
     const r = await fetch(B + a); ok(`file ${a}`, r.ok, `status ${r.status}, ${r.headers.get('content-length') ?? '?'} bytes`);
@@ -28,8 +30,9 @@ try {
   ok('letter pages: no-referrer + noindex headers', bad.h.get('referrer-policy') === 'no-referrer' && /noindex/.test(bad.h.get('x-robots-tag') || ''), `${bad.h.get('referrer-policy')} / ${bad.h.get('x-robots-tag')}`);
 
   // 2. draft
-  const d = await j('/api/drafts', { method: 'POST', body: { template: 'garden', mode: 'example', lang: 'mn' } });
+  const d = await j('/api/drafts', { method: 'POST', body: { mode: 'example', lang: 'mn' } });
   ok('start draft from example', d.s === 200 && d.data.id && d.data.key, `status ${d.s}`);
+  ok('old "template" field still accepted', (await j('/api/drafts', { method: 'POST', body: { template: 'note', mode: 'blank', lang: 'en' } })).s === 200);
   const { id, key } = d.data;
   ok('draft needs its key', (await j(`/api/drafts/${id}`)).s === 404 && (await j(`/api/drafts/${id}`, { key: 'x'.repeat(43) })).s === 404);
   const g = await j(`/api/drafts/${id}`, { key });
@@ -53,20 +56,26 @@ try {
   ok('malformed JSON refused', (await fetch(B + `/api/drafts/${id}`, { method: 'PUT', headers: { 'content-type': 'application/json', 'x-edit-key': key }, body: '{not json' })).status === 400);
   ok('unknown fields refused', (await j(`/api/drafts/${id}`, { method: 'PUT', key, body: { content: {}, status: 'paid' } })).s === 400);
 
-  // 4. keepsake step
-  const k = await j(`/api/drafts/${id}/keepsake`, { key });
-  const prod = k.data.products?.[0];
-  ok('keepsake step data', k.s === 200 && prod && /\/q\/[0-9A-Za-z]{10}$/.test(k.data.qrUrl), `${k.data.products?.length} product(s), price ${prod?.price_mnt}₮, delivery ${k.data.deliveryPrice}₮, model ${prod?.model_url ?? 'placeholder'}`);
+  // 4. keepsake design (step 1) and shop offer
+  const prod = g2.data.products?.[0];
+  const offer = g2.data.offer || {};
+  ok('editor data: shapes, QR link, price from settings', prod && /\/q\/[0-9A-Za-z]{10}$/.test(g2.data.qrUrl) && offer.keepsakePrice > 0, `${g2.data.products?.length} shape(s), price ${offer.keepsakePrice}₮, delivery ${offer.deliveryPrice}₮, ready ${offer.readyOn}, model ${prod?.model_url ?? 'placeholder'}`);
+  const long = await j(`/api/drafts/${id}`, { method: 'PUT', key, body: { content: { ...g2.data.draft.content, keepsake: { productId: prod.id, colorId: prod.colors[0]?.id ?? '', names: 'Ө'.repeat(30) } } } });
+  const g3 = await j(`/api/drafts/${id}`, { key });
+  ok('names line is cut to 24 characters', long.s === 200 && [...(g3.data.draft.content.keepsake?.names ?? '')].length === 24);
+  await j(`/api/drafts/${id}`, { method: 'PUT', key, body: { content: { ...g3.data.draft.content, keepsake: { productId: prod.id, colorId: prod.colors.at(-1)?.id ?? '', names: '' } } } });
 
   // 5. order
   const base = { name: 'TEST e2e (Claude)', email: '', lang: 'mn' };
   ok('order: 7-digit phone refused', (await j(`/api/drafts/${id}/order`, { method: 'POST', key, body: { ...base, phone: '9900000' } })).data.error === 'phone');
-  const long = await j(`/api/drafts/${id}/order`, { method: 'POST', key, body: { ...base, phone: '99000000', keepsake: { productId: prod.id, colorId: 'ivory', names: 'Ө'.repeat(25), delivery: { method: 'pickup' } } } });
-  ok('order: names over 24 chars refused', long.data.error === 'keepsake_names', long.data.error);
-  const noAddr = await j(`/api/drafts/${id}/order`, { method: 'POST', key, body: { ...base, phone: '99000000', keepsake: { productId: prod.id, colorId: 'ivory', names: 'Сансар ♥ Номин', delivery: { method: 'delivery', address: '', district: 'Хан-Уул', khoroo: 3, phone: '99000000' } } } });
+  const noNames = await j(`/api/drafts/${id}/order`, { method: 'POST', key, body: { ...base, phone: '99000000', delivery: { method: 'pickup' } } });
+  ok('order: empty names refused', noNames.data.error === 'content', (noNames.data.problems || []).join(' | '));
+  await j(`/api/drafts/${id}`, { method: 'PUT', key, body: { content: { ...g3.data.draft.content, keepsake: { productId: prod.id, colorId: prod.colors.at(-1)?.id ?? '', names: 'Сансар ♥ Номин ӨҮ' } } } });
+  const noAddr = await j(`/api/drafts/${id}/order`, { method: 'POST', key, body: { ...base, phone: '99000000', delivery: { method: 'delivery', address: '', district: 'Хан-Уул', khoroo: 3, phone: '99000000' } } });
   ok('order: delivery without address refused', noAddr.data.error === 'keepsake_delivery', noAddr.data.error);
-  const o = await j(`/api/drafts/${id}/order`, { method: 'POST', key, body: { ...base, phone: '99000000', keepsake: { productId: prod.id, colorId: 'charcoal', names: 'Сансар ♥ Номин ӨҮ', delivery: { method: 'delivery', address: 'TEST address', district: 'Хан-Уул', khoroo: 3, phone: '99000000' } } } });
-  ok('order with keepsake + delivery', o.s === 200 && /^HT-[2-9A-HJ-NP-Z]{5}$/.test(o.data.code), `${o.data.code}`);
+  if (offer.digitalPrice == null) ok('order: digital-only refused while it is switched off', (await j(`/api/drafts/${id}/order`, { method: 'POST', key, body: { ...base, phone: '99000000', kind: 'digital' } })).data.error === 'not_for_sale');
+  const o = await j(`/api/drafts/${id}/order`, { method: 'POST', key, body: { ...base, phone: '99000000', delivery: { method: 'delivery', address: 'TEST address', district: 'Хан-Уул', khoroo: 3, phone: '99000000' } } });
+  ok('order keepsake + letter with delivery', o.s === 200 && /^HT-[2-9A-HJ-NP-Z]{5}$/.test(o.data.code), `${o.data.code}`);
   const { secret, code, paymentCode: pc } = o.data;
   ok('order has a 6-digit payment code', /^[1-9]\d{5}$/.test(pc || ''), pc);
   const st0 = await j(`/api/orders/${secret}/status`);
@@ -75,10 +84,12 @@ try {
   ok('payment popup: code + instruction + save warning', pay.text.includes(pc) && pay.text.includes(`Гүйлгээний утга дээр ${pc} гэж бичнэ үү`) && pay.text.includes('Энэ хуудсыг хадгалаарай'));
   ok('status endpoint: bad secret → 404', (await j('/api/orders/nope/status')).s === 404);
   ok('second order for same letter blocked', (await j(`/api/drafts/${id}/order`, { method: 'POST', key, body: { ...base, phone: '99000000' } })).data.error === 'open');
-  ok('template change blocked while order open', (await j(`/api/drafts/${id}/template`, { method: 'POST', key, body: { slug: 'heirloom' } })).s === 409);
   const op = await j(`/o/${secret}`);
   ok('order page', op.s === 200 && op.text.includes(code), `bank details shown: ${!op.text.includes('Дансны мэдээлэл хараахан') }`);
-  ok('order page shows keepsake', op.text.includes('Сансар ♥ Номин ӨҮ') && op.text.includes('Хан-Уул'));
+  ok('order page shows keepsake and ready date', op.text.includes('Сансар ♥ Номин ӨҮ') && op.text.includes('Хан-Уул') && op.text.includes('Бэлэн болох'));
+  const baseMnt = offer.keepsakePrice + offer.deliveryPrice;
+  const amounts = [...op.text.matchAll(/(\d{1,3}(?:,\d{3})+)₮/g)].map(m => Number(m[1].replace(/,/g, '')));
+  ok('amount = settings price + delivery + unique 1–999₮', amounts.some(a => a > baseMnt && a < baseMnt + 1000), `base ${baseMnt}, seen ${[...new Set(amounts)].join(', ')}`);
   const cl = await j(`/api/orders/${secret}/claim`, { method: 'POST', body: { status: 'paid' } });
   const hdr = (await fetch(B + '/')).headers;
   ok('security headers (CSP, Permissions-Policy, HSTS)', /default-src 'self'/.test(hdr.get('content-security-policy') || '') && /camera=\(\)/.test(hdr.get('permissions-policy') || '') && /max-age/.test(hdr.get('strict-transport-security') || ''));
@@ -104,9 +115,9 @@ try {
   ok('reply with bad link refused', (await j('/api/l/reply', { method: 'POST', body: { token: 'A'.repeat(43), body: 'hi' } })).s === 404);
 
   // 8. blank draft + upgrade
-  const b2 = await j('/api/drafts', { method: 'POST', body: { template: 'note', mode: 'blank', lang: 'en' } });
+  const b2 = await j('/api/drafts', { method: 'POST', body: { mode: 'blank', lang: 'en' } });
   const up2 = await j(`/api/drafts/${b2.data.id}/template`, { method: 'POST', key: b2.data.key, body: { slug: 'letter' } });
-  ok('blank draft + upgrade Note → Letter', b2.s === 200 && up2.s === 200);
+  ok('blank draft; tier switching is gone', b2.s === 200 && up2.s === 410);
   const empty = await j(`/api/drafts/${b2.data.id}/order`, { method: 'POST', key: b2.data.key, body: { ...base, phone: '99000000', lang: 'en' } });
   ok('empty letter cannot be ordered', empty.data.error === 'content', (empty.data.problems || []).join(' | '));
   out.push(`INFO  test order ${code} / payment code ${pc}, drafts ${id}, ${b2.data.id}`);
