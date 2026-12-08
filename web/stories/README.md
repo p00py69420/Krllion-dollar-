@@ -17,11 +17,13 @@ Run these in the `web` folder:
 
 ```
 npm run story:new saraa-temuulen          # add "-- --en" for an English site
-npm run story:photos saraa-temuulen-7k2f "C:\Orders\Saraa\photos"
-npm run dev                                # open http://localhost:3000/s/saraa-temuulen-7k2f
+npm run story:photos saraa-temuulen-x7Kq2mB9pL "C:\Orders\Saraa\photos"
+npm run dev                                # open http://localhost:3000/s/saraa-temuulen-x7Kq2mB9pL
 ```
 
-1. `story:new` adds a random tail to the slug (for example `-7k2f`) so the link can't be guessed. Add `--exact` if you don't want the tail.
+1. `story:new` adds a random 10-character tail to the slug (for example `-x7Kq2mB9pL`) so the link can't be guessed. Don't use `--exact` for a real couple.
+
+> **Privacy:** a couple's words and photos live in this repo. Keep the GitHub repository **private**. The build stops on purpose if it finds a real couple's story while the repo is public.
 2. `story:photos` prepares every photo in the folder: it turns it upright, resizes it to at most 2000 px, saves it as WebP and removes GPS and camera data. The photos are numbered `01.webp`, `02.webp` and so on, in file-name order. Songs (mp3/m4a) and videos (mp4/webm) are copied as they are. The script prints the lines to paste into `story.ts`.
 3. Open `stories/<slug>/story.ts` and fill it in. The comments in the file explain each field. Check the page in the browser as you go.
 4. Deploy (push to the repo connected to Vercel). Send the couple the link, or print a QR card for it.
