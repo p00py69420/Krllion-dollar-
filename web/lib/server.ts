@@ -40,7 +40,8 @@ export async function draftWithKey(id: string, key: string | null | undefined): 
   if (!key || !/^[0-9a-f-]{36}$/.test(id)) return null;
   const { data } = await db().from('drafts').select('id, template_id, content, password_hash, unlock_at, voice_path, updated_at, edit_key_hash').eq('id', id).maybeSingle();
   if (!data || data.edit_key_hash !== hashToken(key)) return null;
-  const { edit_key_hash: _k, ...row } = data;
+  const row: Omit<typeof data, 'edit_key_hash'> & { edit_key_hash?: string } = { ...data };
+  delete row.edit_key_hash;
   return { ...row, content: { ...emptyContent(), ...(row.content as DraftContent) } } as DraftRow;
 }
 

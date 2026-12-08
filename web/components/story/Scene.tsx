@@ -46,22 +46,23 @@ function Rig({ children, swing }: { children: React.ReactNode; swing: boolean })
   const g = useRef<THREE.Group>(null);
   const spin = useRef(0);
   const { viewport, pointer } = useThree();
-  const target = useMemo(() => ({ p: new THREE.Vector3(), s: 1 }), []);
+  const target = useRef({ p: new THREE.Vector3(), s: 1 });
   useFrame((_, dt) => {
     const o = g.current; if (!o) return;
+    const t = target.current;
     const w = viewport.width, h = viewport.height, portrait = w < h * 0.85;
     switch (stage.pose) {
-      case 'hero': target.p.set(0, portrait ? h * 0.02 : -h * 0.03, 0); target.s = portrait ? 0.5 : 0.56; break;
-      case 'center': target.p.set(0, portrait ? h * 0.25 : h * 0.29, 0); target.s = portrait ? 0.46 : 0.5; break;
-      case 'left': target.p.set(portrait ? -w * 0.32 : -w * 0.4, h * 0.3, -0.5); target.s = portrait ? 0.3 : 0.4; break;
-      case 'right': target.p.set(portrait ? w * 0.32 : w * 0.4, h * 0.3, -0.5); target.s = portrait ? 0.3 : 0.4; break;
-      case 'small': target.p.set(portrait ? w * 0.34 : w * 0.41, h * 0.33, -0.5); target.s = portrait ? 0.25 : 0.3; break;
-      default: target.p.set(0, -h * 0.75, -1); target.s = 0.001;
+      case 'hero': t.p.set(0, portrait ? h * 0.02 : -h * 0.03, 0); t.s = portrait ? 0.5 : 0.56; break;
+      case 'center': t.p.set(0, portrait ? h * 0.25 : h * 0.29, 0); t.s = portrait ? 0.46 : 0.5; break;
+      case 'left': t.p.set(portrait ? -w * 0.32 : -w * 0.4, h * 0.3, -0.5); t.s = portrait ? 0.3 : 0.4; break;
+      case 'right': t.p.set(portrait ? w * 0.32 : w * 0.4, h * 0.3, -0.5); t.s = portrait ? 0.3 : 0.4; break;
+      case 'small': t.p.set(portrait ? w * 0.34 : w * 0.41, h * 0.33, -0.5); t.s = portrait ? 0.25 : 0.3; break;
+      default: t.p.set(0, -h * 0.75, -1); t.s = 0.001;
     }
-    if (!stage.opened) target.s = 0.001;
+    if (!stage.opened) t.s = 0.001;
     const k = 1 - Math.pow(0.0025, dt);
-    o.position.lerp(target.p, k);
-    const s = THREE.MathUtils.lerp(o.scale.x, target.s, k);
+    o.position.lerp(t.p, k);
+    const s = THREE.MathUtils.lerp(o.scale.x, t.s, k);
     o.scale.setScalar(Math.max(s, 0.0001));
     o.visible = s > 0.01;
     spin.current += dt * (stage.reduced ? 0.12 : 0.35) + Math.min(Math.abs(stage.velocity) * 0.0006, 0.08);

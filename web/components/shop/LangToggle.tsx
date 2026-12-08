@@ -2,10 +2,14 @@
 import { useRouter } from 'next/navigation';
 import type { Lang } from '@/lib/types';
 
+function setLangCookie(l: Lang) {
+  document.cookie = `lang=${l}; path=/; max-age=31536000; samesite=lax`;
+}
+
 export function LangToggle({ lang }: { lang: Lang }) {
   const router = useRouter();
   const set = (l: Lang) => {
-    document.cookie = `lang=${l}; path=/; max-age=31536000; samesite=lax`;
+    setLangCookie(l);
     router.refresh();
   };
   return (

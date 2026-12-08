@@ -8,7 +8,7 @@ export function MapView({ lat, lng, height = 200, onPick, zoom = 13 }: { lat: nu
   const map = useRef<import('leaflet').Map | null>(null);
   const marker = useRef<import('leaflet').Marker | null>(null);
   const pickRef = useRef(onPick);
-  pickRef.current = onPick;
+  useEffect(() => { pickRef.current = onPick; }, [onPick]);
 
   useEffect(() => {
     let cancelled = false;

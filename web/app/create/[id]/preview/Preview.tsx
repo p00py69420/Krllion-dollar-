@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { useClientValue } from '@/lib/hooks';
 import { useRouter } from 'next/navigation';
 import type { DraftContent, Lang, LetterView, Template } from '@/lib/types';
 import { t } from '@/lib/i18n';
@@ -17,11 +18,10 @@ type Data = { draft: { template_id: string; content: DraftContent; voicePath: st
 export function Preview({ id, lang, messenger }: { id: string; lang: Lang; messenger: string | null }) {
   const d = t(lang);
   const router = useRouter();
-  const [key, setKey] = useState<string | null | undefined>(undefined);
+  const key = useClientValue<string | null | undefined>(() => draftKey(id), undefined);
   const [data, setData] = useState<Data | null>(null);
   const [err, setErr] = useState('');
   const [form, setForm] = useState(false);
-  useEffect(() => { setKey(draftKey(id)); }, [id]);
   useEffect(() => {
     if (!key) return;
     api<Data>(`/api/drafts/${id}`, { editKey: key, cache: 'no-store' }).then(r => (r.ok ? setData(r.data) : setErr(r.status === 404 ? d.draftMissing : r.status === 0 ? d.network : d.errBody)));

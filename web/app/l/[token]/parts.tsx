@@ -1,4 +1,5 @@
 'use client';
+import { useNow } from '@/lib/hooks';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Flower, Lang, Light, LetterView, Table } from '@/lib/types';
@@ -63,16 +64,9 @@ export function Countdown({ at, lang }: { at: string; lang: Lang }) {
   const T = letterText[lang];
   const router = useRouter();
   const target = new Date(at).getTime();
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => {
-    setNow(Date.now());
-    const iv = setInterval(() => {
-      const n = Date.now();
-      setNow(n);
-      if (n >= target) { clearInterval(iv); router.refresh(); }
-    }, 1000);
-    return () => clearInterval(iv);
-  }, [target, router]);
+  const now = useNow(1000);
+  const due = now !== null && now >= target;
+  useEffect(() => { if (due) router.refresh(); }, [due, router]);
   const ms = Math.max(0, target - (now ?? target));
   const v = [Math.floor(ms / 864e5), Math.floor(ms / 36e5) % 24, Math.floor(ms / 6e4) % 60, Math.floor(ms / 1e3) % 60];
   const labels = [T.days, T.hours, T.minutes, T.seconds];

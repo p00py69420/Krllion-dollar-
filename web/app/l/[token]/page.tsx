@@ -18,6 +18,9 @@ export const metadata: Metadata = {
   twitter: null
 };
 
+/** Checked per request: the page is dynamic, so this is the time the letter is opened. */
+function isFuture(iso: string) { return new Date(iso).getTime() > Date.now(); }
+
 export default async function RecipientPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const L = await letterByToken(token);
@@ -36,7 +39,7 @@ export default async function RecipientPage({ params }: { params: Promise<{ toke
   const f = L.tpl.features;
 
   // 1. Opening date: only the countdown is sent, no content.
-  if (f.countdown && L.draft.unlock_at && new Date(L.draft.unlock_at).getTime() > Date.now()) {
+  if (f.countdown && L.draft.unlock_at && isFuture(L.draft.unlock_at)) {
     return <GateShell flower={c.flower} table={c.table} light={c.light} lang={c.lang}><Countdown at={L.draft.unlock_at} lang={c.lang} /></GateShell>;
   }
   // 2. Password: only after a valid signed cookie for this link.

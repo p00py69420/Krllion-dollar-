@@ -27,6 +27,7 @@ export default async function CardPage({ params }: { params: Promise<{ secret: s
           <p className="text-[34px] leading-tight text-[#8E1B2E]" style={{ fontFamily: 'var(--font-caveat), cursive', fontWeight: 700 }}>{data.recipient || 'Хайрт'}</p>
           <p className="mt-2 text-[15px]" style={{ fontFamily: 'var(--font-cormorant), Georgia, serif', fontWeight: 500 }}>{line}</p>
         </div>
+        {/* eslint-disable-next-line @next/next/no-img-element -- private or generated image: must not go through the shared image optimizer cache */}
         <img src={data.qr} alt="QR" className="h-[58mm] w-[58mm]" />
         <p className="text-[28px] text-[#8E1B2E]" style={{ fontFamily: 'var(--font-caveat), cursive', fontWeight: 700 }}>Хайрт</p>
       </article>

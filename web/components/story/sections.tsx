@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useNow } from '@/lib/hooks';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import type { Photo, Section, Story } from '@/stories/types';
@@ -22,7 +23,6 @@ function useMotion(ref: React.RefObject<HTMLElement | null>, fn: (el: HTMLElemen
     const el = ref.current; if (!el || reduced()) return;
     const ctx = gsap.context(() => fn(el, s => gsap.utils.toArray<HTMLElement>(s, el)), el);
     return () => ctx.revert();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 }
 
@@ -254,8 +254,7 @@ export function Counter({ s, story }: Props<'counter'>) {
   const ref = useRef<HTMLElement>(null);
   const daysRef = useRef<HTMLSpanElement>(null);
   const start = useMemo(() => new Date(s.since + 'T00:00:00').getTime(), [s.since]);
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => { setNow(Date.now()); const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
+  const now = useNow(1000);
   const diff = Math.max(0, (now ?? start) - start);
   const days = Math.floor(diff / 864e5), hours = Math.floor(diff / 36e5) % 24, mins = Math.floor(diff / 6e4) % 60, secs = Math.floor(diff / 1e3) % 60;
   const fmt = (n: number) => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');

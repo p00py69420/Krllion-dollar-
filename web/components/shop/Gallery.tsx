@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { parseJson, useStorage, writeStorage } from '@/lib/hooks';
 import type { Lang, Template } from '@/lib/types';
 import { OCCASIONS } from '@/lib/types';
 import { t, money, templateName } from '@/lib/i18n';
@@ -13,12 +14,11 @@ export function Gallery({ templates, lang }: { templates: Template[]; lang: Lang
   const d = t(lang);
   const [occ, setOcc] = useState<string | null>(null);
   const [band, setBand] = useState<string | null>(null);
-  const [saved, setSaved] = useState<string[]>([]);
-  useEffect(() => { try { setSaved(JSON.parse(localStorage.getItem('hairt-saved') || '[]')); } catch { /* no storage */ } }, []);
+  const savedRaw = useStorage('hairt-saved');
+  const saved = useMemo(() => parseJson<string[]>(savedRaw, []), [savedRaw]);
   const toggleSave = (slug: string) => {
     const next = saved.includes(slug) ? saved.filter(s => s !== slug) : [...saved, slug];
-    setSaved(next);
-    try { localStorage.setItem('hairt-saved', JSON.stringify(next)); } catch { /* no storage */ }
+    writeStorage('hairt-saved', JSON.stringify(next));
   };
   const list = useMemo(() => templates.filter(tp => (!occ || tp.occasions.includes(occ)) && (!band || PRICE_BANDS[band](tp.price_mnt))), [templates, occ, band]);
 

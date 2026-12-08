@@ -1,6 +1,5 @@
 'use client';
 import { useState } from 'react';
-import { namesGeometry, qrPlateGeometry, qrSvg, save, toStl } from '@/components/keepsake/printFiles';
 
 /** Downloads: QR.svg, QR plate STL (raised 0.6 mm), names STL. Everything is generated in this browser. */
 export function PrintButtons({ code, url, names }: { code: string; url: string; names: string }) {
@@ -9,6 +8,8 @@ export function PrintButtons({ code, url, names }: { code: string; url: string; 
   const run = async () => {
     setBusy(true); setMsg('');
     try {
+      // three.js and the font load only when the button is pressed.
+      const { namesGeometry, qrPlateGeometry, qrSvg, save, toStl } = await import('@/components/keepsake/printFiles');
       save(`${code}-qr.svg`, await qrSvg(url), 'image/svg+xml');
       const plate = qrPlateGeometry(url);
       save(`${code}-qr-plate.stl`, toStl(plate.geometry).buffer as ArrayBuffer, 'model/stl');

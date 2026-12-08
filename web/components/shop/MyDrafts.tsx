@@ -1,13 +1,14 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useHydrated } from '@/lib/hooks';
 import { listDrafts, listOrders } from '@/lib/client';
 
 /** Drafts and orders started in this browser. Nothing is shown to anyone else. */
 export function MyDrafts({ title, cont, ordersTitle }: { title: string; cont: string; ordersTitle: string }) {
-  const [drafts, setDrafts] = useState<ReturnType<typeof listDrafts>>([]);
-  const [orders, setOrders] = useState<ReturnType<typeof listOrders>>([]);
-  useEffect(() => { setDrafts(listDrafts()); setOrders(listOrders()); }, []);
+  // Read from this browser's storage after hydration; the server renders nothing here.
+  const hydrated = useHydrated();
+  const drafts = hydrated ? listDrafts() : [];
+  const orders = hydrated ? listOrders() : [];
   if (!drafts.length && !orders.length) return null;
   return (
     <section className="py-8 border-t border-hairline" aria-labelledby="mine">
