@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Lang } from '@/lib/types';
 import { t, money } from '@/lib/i18n';
@@ -40,7 +40,7 @@ export function OrderView({ data, secret, lang, autoPay = false }: { data: Order
     return () => { clearInterval(iv); document.removeEventListener('visibilitychange', check); };
   }, [open, secret, data.status, router]);
 
-  const onClaimed = useCallback(() => { setPayOpen(false); router.refresh(); }, [router]);
+  const onClaimed = () => { setPayOpen(false); router.refresh(); };
   const stage = data.status === 'paid' ? 2 : data.status === 'payment_claimed' ? 1 : 0;
 
   return (

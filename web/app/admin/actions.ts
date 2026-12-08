@@ -51,7 +51,7 @@ export async function confirmAction(_: PayState, fd: FormData): Promise<PayState
 }
 
 /** "Confirm all ✅": every transfer whose code and amount both match. Recomputed here; the page's list is not trusted. */
-export async function confirmAllReadyAction(_: PayState): Promise<PayState> {
+export async function confirmAllReadyAction(): Promise<PayState> {
   await guard();
   const by = await who();
   const ready = (await pendingClassified(await openOrders())).filter(t => t.kind === 'ready' && t.orderId);

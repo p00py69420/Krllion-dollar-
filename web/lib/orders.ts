@@ -87,7 +87,8 @@ export async function markPaid(orderId: string, by: string, txnKey: string | nul
   });
   if (error) { console.error('[confirm_payment]', error.message); return { result: 'failed' }; }
   if (result !== 'ok') return { result: result as ConfirmResult };
-  const { data: o } = await db().from('orders').select('draft_id, email, code, payment_code, order_secret_enc').eq('id', orderId).single();
+  const { data: o } = await db().from('orders').select('draft_id, email, code, payment_code, order_secret_enc').eq('id', orderId).maybeSingle();
+  if (!o) return { result: 'ok' };
   // Every paid letter gets a permanent short QR link (/q/…) that survives link regeneration.
   await ensureShortId(o.draft_id);
   const notice = await notifyCustomer({ email: o.email }, customerPaidNote(o, orderUrlOf(o)));
