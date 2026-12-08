@@ -144,6 +144,7 @@ export function OrderView({ data, secret, lang }: { data: OrderPageData; secret:
           {data.link && data.qr ? (
             <>
               <p className="mt-1 text-body text-muted">{d.readyBody}</p>
+              {/* eslint-disable-next-line @next/next/no-img-element -- private or generated image: must not go through the shared image optimizer cache */}
               <img src={data.qr} alt="QR" className="mt-4 mx-auto w-[240px] h-[240px] rounded-btn border border-hairline" />
               <div className="mt-4"><Row k={d.letterLink} v={data.link} copy={d.copyLink} copied={d.copied} /></div>
               <div className="mt-4 grid gap-3 sm:grid-cols-3">

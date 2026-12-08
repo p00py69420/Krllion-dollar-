@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { createPortal } from 'react-dom';
 import gsap from 'gsap';
@@ -22,7 +22,7 @@ export const photoStyle = (m: MomentView): React.CSSProperties => ({ objectPosit
 /* ---------- table dressing ---------- */
 
 /** A loose bouquet of cut-out botanical plates lying on the table. */
-export function Bouquet({ images, extra, className, seed }: { images: string[]; extra: string[]; className: string; seed: number }) {
+export const Bouquet = memo(function Bouquet({ images, extra, className, seed }: { images: string[]; extra: string[]; className: string; seed: number }) {
   const stems = useMemo(() => {
     const list = [...images, ...images, ...images].slice(0, 4);
     if (extra[0]) list.splice(2, 0, extra[0]);
@@ -36,7 +36,8 @@ export function Bouquet({ images, extra, className, seed }: { images: string[]; 
       ))}
     </div>
   );
-}
+);
+
 
 export function Candle() {
   return (
@@ -55,7 +56,7 @@ export function Candle() {
 }
 
 /** Falling petals (tsParticles). Started only after the seal is broken. */
-export function Petals({ colors }: { colors: string[] }) {
+export const Petals = memo(function Petals({ colors }: { colors: string[] }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let container: { destroy: () => void } | undefined;
@@ -84,10 +85,11 @@ export function Petals({ colors }: { colors: string[] }) {
     return () => { cancelled = true; container?.destroy(); };
   }, [colors]);
   return <div ref={ref} className="hl-petals" aria-hidden="true" />;
-}
+);
+
 
 /** Garden and Heirloom: two butterflies drifting over the table. */
-export function Butterflies() {
+export const Butterflies = memo(function Butterflies() {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!ref.current) return;
@@ -109,7 +111,8 @@ export function Butterflies() {
       <div className="hl-bf hl-bf-2">{wing('#7FA6C9', '#BFD5E8')}</div>
     </div>
   );
-}
+);
+
 
 /* ---------- envelope + seal ---------- */
 
@@ -133,7 +136,7 @@ export function Envelope({ view, T, busy, onOpen }: { view: LetterView; T: Lette
   );
 }
 
-export function Seal() {
+export const Seal = memo(function Seal() {
   return (
     <svg viewBox="0 0 80 80" aria-hidden="true">
       <defs>
@@ -145,13 +148,15 @@ export function Seal() {
       <path d="M40 53 C 31 46 25 40 25 33.5 C 25 28 29.5 25 33.5 25 C 36.5 25 39 27 40 29.5 C 41 27 43.5 25 46.5 25 C 50.5 25 55 28 55 33.5 C 55 40 49 46 40 53z" fill="var(--wax-lo)" opacity=".75" />
     </svg>
   );
-}
+);
+
 
 /** Gold corner ornaments, drawn for Хайрт (no third-party artwork). */
-export function Corners() {
+export const Corners = memo(function Corners() {
   const c = <svg viewBox="0 0 60 60"><path d="M4 56 V22 C 4 12 12 4 22 4 H56" /><path d="M12 56 V26 C 12 18 18 12 26 12 H56" /><path d="M20 20 C 26 14 34 16 32 24 C 30 30 22 28 24 22" /><circle cx="4" cy="56" r="2.4" /><circle cx="56" cy="4" r="2.4" /></svg>;
   return <div className="hl-corners" aria-hidden="true"><i>{c}</i><i>{c}</i><i>{c}</i><i>{c}</i></div>;
-}
+);
+
 
 /* ---------- moments ---------- */
 

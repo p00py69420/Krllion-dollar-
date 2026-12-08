@@ -7,7 +7,7 @@ const _fetch = globalThis.fetch;
 globalThis.fetch = (u, o = {}) => _fetch(u, String(u).startsWith(B) ? { ...o, headers: { ...BYPASS, ...(o.headers || {}) } } : o);
 const out = [];
 const ok = (name, cond, extra = '') => out.push(`${cond ? 'PASS' : 'FAIL'}  ${name}${extra ? '  — ' + extra : ''}`);
-const j = async (path, { method = 'GET', body, key, raw } = {}) => {
+const j = async (path, { method = 'GET', body, key } = {}) => {
   const r = await fetch(B + path, { method, redirect: 'manual', headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(key ? { 'x-edit-key': key } : {}) }, body: body ? JSON.stringify(body) : undefined });
   const text = await r.text();
   let data = {}; try { data = JSON.parse(text); } catch {}

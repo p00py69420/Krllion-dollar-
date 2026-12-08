@@ -1,9 +1,10 @@
 'use client';
 import dynamic from 'next/dynamic';
+import Image from 'next/image';
 import { useState } from 'react';
 import type { DraftContent, Features, Lang, Moment, Template } from '@/lib/types';
 import { FLOWERS, LIGHTS, PAPERS, PAPER_HEX, TABLES } from '@/lib/types';
-import { t, money, templateName, type Dict } from '@/lib/i18n';
+import { money, templateName, type Dict } from '@/lib/i18n';
 import { songEmbed } from '@/lib/song';
 import { resizePhoto, audioDuration } from '@/lib/media';
 import { api, uploadSigned } from '@/lib/client';
@@ -37,7 +38,7 @@ export function LookStep({ d, c, edit }: StepProps) {
           {FLOWERS.map(f => (
             <button key={f} type="button" aria-pressed={c.flower === f} onClick={() => edit({ flower: f })}
               className={`rounded-card border p-2 text-small font-medium ${c.flower === f ? 'border-2 border-accent' : 'border-hairline'}`}>
-              <span className="block h-20 bg-surface-soft rounded-btn overflow-hidden"><img src={FLOWER_IMAGES[f][0]} alt="" className="mx-auto h-full w-auto object-contain" /></span>
+              <span className="block h-20 bg-surface-soft rounded-btn overflow-hidden"><Image src={FLOWER_IMAGES[f][0]} alt="" width={160} height={160} sizes="80px" className="mx-auto h-full w-auto object-contain" /></span>
               <span className="mt-1 block">{d.flowers[f]}</span>
             </button>
           ))}
@@ -160,6 +161,7 @@ export function PhotoField({ d, m, url, onFile, onChange }: { d: Dict; m: Moment
     <div>
       {p && url ? (
         <div className="grid gap-3 sm:grid-cols-[160px_1fr] items-start">
+          {/* eslint-disable-next-line @next/next/no-img-element -- private or generated image: must not go through the shared image optimizer cache */}
           <div className="aspect-square overflow-hidden rounded-btn bg-surface-strong"><img src={url} alt="" className="h-full w-full object-cover" style={{ objectPosition: `${p.x}% ${p.y}%`, transform: `scale(${p.zoom})`, transformOrigin: `${p.x}% ${p.y}%` }} /></div>
           <fieldset className="grid gap-2">
             <legend className="label">{d.crop}</legend>

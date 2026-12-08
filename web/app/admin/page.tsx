@@ -65,6 +65,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                     </div>
                   )}
                 </div>
+                {/* eslint-disable-next-line @next/next/no-img-element -- private or generated image: must not go through the shared image optimizer cache */}
                 <div>{o.screenshot_path && shots[o.screenshot_path] ? <a href={shots[o.screenshot_path]} target="_blank" rel="noreferrer"><img src={shots[o.screenshot_path]} alt="Transfer screenshot" className="w-full rounded-btn border border-hairline" /></a> : <p className="text-caption text-muted">{d.noScreenshot}</p>}</div>
               </li>
             );

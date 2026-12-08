@@ -1,10 +1,9 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { t, money, templateName } from '@/lib/i18n';
+import { money, templateName } from '@/lib/i18n';
 import { api } from '@/lib/client';
 import { parseJson } from '@/lib/hooks';
 import { KeepsakeStep, type KeepsakePick } from '@/components/keepsake/KeepsakeStep';
-import { defaultNames } from '@/lib/keepsake-shared';
 import type { CheckoutProps } from './editor-types';
 
 const readMe = () => { try { return localStorage.getItem('hairt:me'); } catch { return null; } };
