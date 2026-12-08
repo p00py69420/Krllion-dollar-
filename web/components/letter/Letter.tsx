@@ -41,9 +41,6 @@ const PETAL_COLORS: Record<Flower, string[]> = {
   tulip: ['#D8402F', '#F07A62', '#F7B6A6'], lavender: ['#8C6BC0', '#B9A1E0', '#DCCFF2']
 };
 
-/** How far the sheet slides out of the envelope (share of its height): enough to read as "out", still on screen. */
-const SLIDE = 0.5;
-
 export function Letter({ view, mode, onReply, storageKey, compact }: Props) {
   const T = letterText[view.lang] ?? letterText.mn;
   const reduce = useReducedMotion();
@@ -77,9 +74,10 @@ export function Letter({ view, mode, onReply, storageKey, compact }: Props) {
   const toggleMusic = () => { if (playing) { audio.current?.pause(); setPlaying(false); } else startMusic(); };
 
   /**
-   * The opening, one timeline (≤ 3.5 s). The letter is laid out from the start (hidden), so nothing jumps:
-   * seal cracks → flap opens in 3D → sheet slides out → the real letter grows from the sheet and unfolds twice
-   * while the table eases closer → lines fade in → moments are set down.
+   * The opening: one timeline, steps one after another (≤ 3.5 s). The envelope is four layers, back to front:
+   * back panel → letter sheet → front pocket → flap + seal. The sheet only ever moves inside that stack, under the pocket,
+   * until it has fully cleared the top edge; only then does the real letter (laid out, hidden, from the first render, so
+   * nothing jumps) take its place in front of everything, move to the centre and unfold.
    */
   const open = useCallback(() => {
     if (phase !== 'sealed') return;
@@ -89,46 +87,52 @@ export function Letter({ view, mode, onReply, storageKey, compact }: Props) {
     const q = gsap.utils.selector(el);
     const [sheet] = q('.hl-env-sheet') as HTMLElement[];
     const [letter] = q('.hl-letter') as HTMLElement[];
-    if (!sheet || !letter) { setPhase('open'); return; }
+    const [flap] = q('.hl-env-flap') as HTMLElement[];
+    if (!sheet || !letter || !flap) { setPhase('open'); return; }
     setPhase('opening');
-    // Where the sheet will be once it has slid up, and where the letter really is: the letter starts there, the size of the sheet.
+    // How far the sheet rises: until its bottom edge is above the envelope's top edge (plus a small gap).
+    const rise = sheet.offsetTop + sheet.offsetHeight + 8;
     const sr = sheet.getBoundingClientRect(), lr = letter.getBoundingClientRect();
     const k = sr.width / lr.width;
-    const from = { x: sr.left - lr.left, y: sr.top - sr.height * SLIDE - lr.top, scale: k };
+    // The letter starts exactly where the risen sheet is, at the sheet's size, folded (top third showing).
+    const from = { x: sr.left - lr.left, y: sr.top - rise - lr.top, scale: k };
     const lines = q('.hl-dear, .hl-line, .hl-sign');
     const after = q('.hl-card-slot, .hl-after, .hl-reply');
     const finish = () => {
       // Keep visibility (the sealed class is removed on the next render) and the table's closer framing.
-      gsap.set([letter, ...lines, ...after], { clearProps: 'transform,opacity,clipPath' });
+      gsap.set([letter, ...lines, ...after], { clearProps: 'transform,opacity,clipPath,zIndex' });
       setPhase('open');
     };
     const t = gsap.timeline({ defaults: { ease: 'power2.out' }, onComplete: finish });
-    t.set(letter, { visibility: 'visible', autoAlpha: 0, transformOrigin: '0 0', ...from, clipPath: 'inset(0% 0% 67% 0%)' })
+    t.set(letter, { visibility: 'visible', autoAlpha: 0, zIndex: 5, transformOrigin: '0 0', ...from, clipPath: 'inset(0% 0% 67% 0%)' })
       .set(lines, { opacity: 0 })
       .set(after, { autoAlpha: 0, y: 18 })
-      // 1. seal cracks (0.4 s)
+      // 1. seal cracks (0 – 0.4 s)
       .to(q('.hl-seal'), { scale: 0.94, duration: 0.08, yoyo: true, repeat: 1, ease: 'power1.inOut' }, 0)
       .to(q('.hl-crack'), { strokeDashoffset: 0, duration: 0.16, ease: 'power1.in' }, 0.04)
-      .to(q('.hl-seal-l'), { x: -26, y: 20, rotation: -28, autoAlpha: 0, duration: 0.26, ease: 'power2.in' }, 0.16)
-      .to(q('.hl-seal-r'), { x: 26, y: 24, rotation: 24, autoAlpha: 0, duration: 0.26, ease: 'power2.in' }, 0.16)
+      .to(q('.hl-seal-l'), { x: -26, y: 20, rotation: -28, autoAlpha: 0, duration: 0.24, ease: 'power2.in' }, 0.16)
+      .to(q('.hl-seal-r'), { x: 26, y: 24, rotation: 24, autoAlpha: 0, duration: 0.24, ease: 'power2.in' }, 0.16)
       .to(q('.hl-tap'), { autoAlpha: 0, duration: 0.2 }, 0.1)
-      // 2. flap opens around its top edge (0.6 s); behind the sheet once it's edge-on
-      .to(q('.hl-env-flap'), { rotateX: 180, transformPerspective: 1600, duration: 0.6 }, 0.4)
-      .set(q('.hl-env-flap'), { zIndex: 0 }, 0.62)
-      // 3. sheet slides up out of the envelope (0.7 s), envelope sinks and fades
-      .to(sheet, { yPercent: -SLIDE * 100, duration: 0.7 }, 0.95)
-      .to(q('.hl-env-back, .hl-env-front, .hl-env-flap, .hl-env-to'), { y: 36, autoAlpha: 0, duration: 0.45, ease: 'power1.in' }, 1.4)
-      // 4. the letter takes the sheet's place, grows into position and unfolds (two folds, 0.6 s); the table comes closer
-      .to(letter, { autoAlpha: 1, duration: 0.12, ease: 'none' }, 1.62)
-      .to(sheet, { autoAlpha: 0, duration: 0.12, ease: 'none' }, 1.66)
-      .to(letter, { x: 0, y: 0, scale: 1, duration: 0.6, ease: 'power2.inOut' }, 1.66)
-      .to(letter, { clipPath: 'inset(0% 0% 34% 0%)', duration: 0.26, ease: 'power1.inOut' }, 1.72)
-      .to(letter, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.3, ease: 'power1.out' }, 1.98)
-      .fromTo(q('.hl-fold'), { opacity: 0.55 }, { opacity: 0, duration: 0.4, ease: 'power1.in' }, 1.95)
-      .to(q('.hl-scene'), { scale: 1.04, duration: 1.3, ease: 'power1.inOut' }, 1.6)
-      // 5. lines fade in, then the moments are set down on the table
-      .to(lines, { opacity: 1, duration: 0.3, stagger: Math.min(0.06, 0.7 / Math.max(1, lines.length)), ease: 'power1.out' }, 2.2)
-      .to(after, { autoAlpha: 1, y: 0, duration: 0.4, stagger: 0.04 }, 2.7);
+      // 2. flap opens around its top edge (0.4 – 0.96 s). Exactly at 90° (edge-on, covering nothing) it moves behind the sheet.
+      .to(flap, { rotateX: 90, transformPerspective: 1600, duration: 0.28, ease: 'power1.in' }, 0.4)
+      .set(flap, { zIndex: 1 }, 0.68)
+      .to(flap, { rotateX: 180, transformPerspective: 1600, duration: 0.28, ease: 'power1.out' }, 0.68)
+      // 3. the sheet slides up out of the top opening (0.96 – 1.76 s), always under the front pocket
+      .to(sheet, { y: -rise, duration: 0.8, ease: 'power2.inOut' }, 0.96)
+      // 4. fully out: the real letter takes the sheet's place in front of everything (no overlap with the pocket at
+      //    this moment), moves to the centre while the envelope fades and slides down (1.76 – 2.3 s)
+      .set(letter, { autoAlpha: 1 }, 1.76)
+      .set(sheet, { autoAlpha: 0 }, 1.76)
+      .to(letter, { x: 0, y: 0, scale: 1, duration: 0.54, ease: 'power2.inOut' }, 1.76)
+      .to(q('.hl-env-back, .hl-env-front, .hl-env-flap, .hl-env-to'), { y: 40, autoAlpha: 0, duration: 0.45, ease: 'power1.in' }, 1.8)
+      // 5. the letter unfolds, two folds (2.3 – 2.78 s), and the table comes a little closer
+      .to(letter, { clipPath: 'inset(0% 0% 34% 0%)', duration: 0.22, ease: 'power1.inOut' }, 2.3)
+      .to(letter, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.26, ease: 'power1.out' }, 2.52)
+      .fromTo(q('.hl-fold'), { opacity: 0.55 }, { opacity: 0, duration: 0.4, ease: 'power1.in' }, 2.4)
+      .to(q('.hl-scene'), { scale: 1.04, duration: 1.0, ease: 'power1.inOut' }, 2.3)
+      // 6. lines fade in (2.8 – 3.15 s), then the moments are set down on the table (3.15 – 3.45 s)
+      .to(lines, { opacity: 1, duration: 0.22, stagger: Math.min(0.05, 0.13 / Math.max(1, lines.length)), ease: 'power1.out' }, 2.8)
+      .to(after, { autoAlpha: 1, y: 0, duration: 0.26, stagger: Math.min(0.03, 0.04 / Math.max(1, after.length)) }, 3.15);
     tl.current = t;
   }, [phase, reduce, startMusic]);
 

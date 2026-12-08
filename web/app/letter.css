@@ -70,12 +70,12 @@
 /* envelope */
 .hl-env-wrap{display:flex;flex-direction:column;align-items:center;gap:18px;margin-top:clamp(30px,14vh,140px);perspective:900px}
 .hl-env{position:relative;width:min(84vw,360px);aspect-ratio:1.55;filter:drop-shadow(0 22px 22px rgba(30,15,5,.45))}
-.hl-env-back{position:absolute;inset:0;border-radius:5px;background:color-mix(in srgb,var(--paper) 84%,#8a6d55)}
-.hl-env-sheet{position:absolute;left:7%;right:7%;top:8%;bottom:6%;background:var(--paper);border-radius:3px;display:flex;justify-content:center;padding-top:12%;font:700 22px var(--font-caveat),cursive;color:var(--wax)}
-.hl-env-front{position:absolute;inset:0;border-radius:5px;background:color-mix(in srgb,var(--paper) 93%,#8a6d55);clip-path:polygon(0 0,50% 56%,100% 0,100% 100%,0 100%)}
-.hl-env-flap{position:absolute;left:0;right:0;top:0;height:60%;background:color-mix(in srgb,var(--paper) 78%,#8a6d55);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:50% 0;z-index:2}
-.hl-env-to{position:absolute;left:0;right:0;bottom:11%;margin:0;text-align:center;font:700 clamp(26px,8vw,34px)/1 var(--font-caveat),cursive;color:#4A3A30;z-index:1}
-.hl-seal{position:absolute;left:50%;top:60%;width:84px;height:84px;margin:-42px 0 0 -42px;border:0;padding:0;background:transparent;z-index:3;border-radius:50%;filter:drop-shadow(0 4px 4px rgba(0,0,0,.35))}
+.hl-env-back{position:absolute;inset:0;z-index:1;border-radius:5px;background:color-mix(in srgb,var(--paper) 84%,#8a6d55)}
+.hl-env-sheet{position:absolute;z-index:2;left:7%;right:7%;top:8%;bottom:6%;background:var(--paper);border-radius:3px;display:flex;justify-content:center;padding-top:12%;font:700 22px var(--font-caveat),cursive;color:var(--wax)}
+.hl-env-front{position:absolute;inset:0;z-index:3;border-radius:5px;background:color-mix(in srgb,var(--paper) 93%,#8a6d55);clip-path:polygon(0 0,50% 56%,100% 0,100% 100%,0 100%)}
+.hl-env-flap{position:absolute;left:0;right:0;top:0;height:60%;background:color-mix(in srgb,var(--paper) 78%,#8a6d55);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:50% 0;z-index:4}
+.hl-env-to{position:absolute;left:0;right:0;bottom:11%;margin:0;text-align:center;font:700 clamp(26px,8vw,34px)/1 var(--font-caveat),cursive;color:#4A3A30;z-index:3}
+.hl-seal{position:absolute;left:50%;top:60%;width:84px;height:84px;margin:-42px 0 0 -42px;border:0;padding:0;background:transparent;z-index:5;border-radius:50%;filter:drop-shadow(0 4px 4px rgba(0,0,0,.35))}
 .hl-seal>span{position:absolute;inset:0}
 .hl-seal>span svg{width:100%;height:100%;display:block}
 .hl-seal-l{clip-path:polygon(0 0,53% 0,45% 32%,58% 50%,44% 70%,52% 100%,0 100%)}
@@ -91,7 +91,9 @@
 .hl-compact .hl-scene{position:absolute}
 .hl-env-layer{position:absolute;inset:0 0 auto 0;padding:inherit;z-index:3;display:flex;flex-direction:column;align-items:center;pointer-events:none}
 .hl-env-layer>*{pointer-events:auto}
-.hl-env-layer .hl-env-wrap{margin-top:0}
+.hl-env-layer .hl-env-wrap{margin-top:clamp(120px,26vh,240px)}
+.hl-compact .hl-env-layer .hl-env-wrap{margin-top:150px}
+.hl-env{isolation:isolate}
 .hl-sealed .hl-letter,.hl-sealed .hl-after,.hl-sealed .hl-card-slot{visibility:hidden}
 /* own compositor layers while the opening runs, so scaling the table and the letter doesn't repaint the flowers */
 .hl-sealed .hl-scene,.hl-sealed .hl-letter,.hl-sealed .hl-env-wrap{will-change:transform}
