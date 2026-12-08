@@ -1,5 +1,5 @@
 'use client';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { stage } from './stage';
@@ -83,8 +83,12 @@ export function SkyDome({ glow, clouds = 1 }: { glow: string; clouds?: number })
       uTime: { value: 0 }, uAspect: { value: 1 }, uProgress: { value: 0 }, uClouds: { value: clouds }
     }
   }), [glow, clouds]);
+  const mesh = useRef<THREE.Mesh>(null);
+  useEffect(() => () => mat.dispose(), [mat]);
   useFrame(({ clock, size }) => {
-    const u = mat.uniforms;
+    const m = mesh.current?.material;
+    if (!(m instanceof THREE.ShaderMaterial)) return;
+    const u = m.uniforms;
     u.uTime.value = stage.reduced ? 0 : clock.elapsedTime;
     u.uAspect.value = size.width / size.height;
     u.uProgress.value = stage.progress;
@@ -92,7 +96,7 @@ export function SkyDome({ glow, clouds = 1 }: { glow: string; clouds?: number })
     (u.uBottom.value as THREE.Vector3).set(...stage.skyBottom);
   });
   return (
-    <mesh frustumCulled={false} renderOrder={-1000} material={mat}>
+    <mesh ref={mesh} frustumCulled={false} renderOrder={-1000} material={mat}>
       <planeGeometry args={[2, 2]} />
     </mesh>
   );

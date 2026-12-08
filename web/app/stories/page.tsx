@@ -64,13 +64,18 @@ const COPY = {
   }
 };
 
+/** Messenger when configured, otherwise the price list on this page. */
+function OrderLink({ msg, className, children }: { msg: string | null; className: string; children: ReactNode }) {
+  return msg
+    ? <a href={msg} target="_blank" rel="noopener noreferrer" className={className}>{children}</a>
+    : <a href="#prices" className={className}>{children}</a>;
+}
+
 export default async function StoriesShop() {
   const lang = await getLang();
   const c = COPY[lang];
   const msg = messengerUrl();
   const examples = EXAMPLES.map(storyBySlug).filter((s): s is Story => !!s);
-  const OrderLink = ({ className, children }: { className: string; children: ReactNode }) =>
-    msg ? <a href={msg} target="_blank" rel="noopener noreferrer" className={className}>{children}</a> : <a href="#prices" className={className}>{children}</a>;
 
   return (
     <>
@@ -82,7 +87,7 @@ export default async function StoriesShop() {
             <h1 id="st-h" className="max-w-[16ch] font-[family-name:var(--font-cormorant)] text-[clamp(2.6rem,6vw,5rem)] font-medium leading-[1.02] tracking-[-0.02em]">{c.title}</h1>
             <p className="mt-6 max-w-[52ch] text-[17px] leading-relaxed text-[#d9cfc4]">{c.sub}</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <OrderLink className="inline-flex h-12 items-center rounded-pill bg-[#f6efe6] px-6 text-[15px] font-semibold text-[#16121c] hover:bg-white">{c.order}</OrderLink>
+              <OrderLink msg={msg} className="inline-flex h-12 items-center rounded-pill bg-[#f6efe6] px-6 text-[15px] font-semibold text-[#16121c] hover:bg-white">{c.order}</OrderLink>
               <a href="#examples" className="inline-flex h-12 items-center rounded-pill border border-[#f6efe6]/40 px-6 text-[15px] font-medium hover:bg-white/10">{c.see}</a>
             </div>
 
@@ -129,7 +134,7 @@ export default async function StoriesShop() {
                     <ul className="mt-5 flex-1 divide-y divide-hairline-soft">
                       {tc.points.map(p => <li key={p} className="py-3 text-body">{p}</li>)}
                     </ul>
-                    <OrderLink className={`mt-6 ${tier.featured ? 'btn-primary' : 'btn-secondary'}`}>{c.choose}</OrderLink>
+                    <OrderLink msg={msg} className={`mt-6 ${tier.featured ? 'btn-primary' : 'btn-secondary'}`}>{c.choose}</OrderLink>
                   </li>
                 );
               })}

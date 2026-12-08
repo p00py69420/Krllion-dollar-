@@ -83,16 +83,18 @@ export function StoryPage({ story, fontClass, fontStyle }: { story: Story; fontC
   }, [th.sky]);
 
   /* Decode every photo while the seal is still closed, so nothing pops in during the story. Gives up waiting after 7 s. */
+  const photoCount = useMemo(() => photoSources(story).length, [story]);
   useEffect(() => {
     const srcs = photoSources(story);
-    if (!srcs.length) { setLoaded(1); return; }
+    if (!srcs.length) return;
     let done = 0, live = true;
     const tick = () => { done++; if (live) setLoaded(l => Math.max(l, done / srcs.length)); };
     srcs.forEach(src => { const im = new Image(); im.decoding = 'async'; im.src = src; im.decode().then(tick, tick); });
     const give = window.setTimeout(() => live && setLoaded(1), 7000);
     return () => { live = false; clearTimeout(give); };
   }, [story]);
-  const ready = loaded >= 1;
+  const progress = photoCount ? loaded : 1;
+  const ready = progress >= 1;
 
   const open = useCallback(() => {
     if (opened) return;
@@ -155,7 +157,7 @@ export function StoryPage({ story, fontClass, fontStyle }: { story: Story; fontC
             <p className="st-gate-copy st-gate-to">{story.couple[0]}</p>
             <button type="button" className={`st-seal${ready ? ' is-ready' : ''}`} onClick={open} aria-label={story.intro.button ?? t.open} aria-busy={!ready} autoFocus>
               <svg className="st-seal-load" viewBox="0 0 100 100" aria-hidden="true">
-                <circle cx="50" cy="50" r="48" pathLength={1} style={{ strokeDashoffset: 1 - loaded }} />
+                <circle cx="50" cy="50" r="48" pathLength={1} style={{ strokeDashoffset: 1 - progress }} />
               </svg>
               <WaxSeal text={monogram} />
             </button>
