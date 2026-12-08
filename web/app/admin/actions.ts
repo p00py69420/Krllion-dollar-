@@ -16,11 +16,12 @@ import {
 async function guard() { if (!(await isAdmin())) redirect('/admin'); }
 
 export async function login(_: unknown, fd: FormData) {
-  const rl = await rateLimit('admin-login', await clientIp(), 5, 15);
-  if (!rl.ok) return { error: 'rate' };
+  // 5 tries per 15 minutes per address, and 50 per hour from everywhere together.
+  const [rl, all] = await Promise.all([rateLimit('admin-login', await clientIp(), 5, 15), rateLimit('admin-login-all', '*', 50, 60)]);
+  if (!rl.ok || !all.ok) return { error: 'rate' };
   const f = parseForm(fd, AdminLogin);
   if (!f || !(await checkPassword(f.password))) {
-    await rl.fail();
+    await Promise.all([rl.fail(), all.fail()]);
     logError('admin login', 'failed attempt');
     return { error: 'wrong' };
   }
