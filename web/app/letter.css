@@ -93,6 +93,8 @@
 .hl-env-layer>*{pointer-events:auto}
 .hl-env-layer .hl-env-wrap{margin-top:0}
 .hl-sealed .hl-letter,.hl-sealed .hl-after,.hl-sealed .hl-card-slot{visibility:hidden}
+/* own compositor layers while the opening runs, so scaling the table and the letter doesn't repaint the flowers */
+.hl-sealed .hl-scene,.hl-sealed .hl-letter,.hl-sealed .hl-env-wrap{will-change:transform}
 .hl-fold{position:absolute;left:0;right:0;height:16px;margin-top:-8px;pointer-events:none;opacity:0;z-index:2;
   background:linear-gradient(rgba(60,40,20,0),rgba(60,40,20,.2) 48%,rgba(255,255,255,.45) 52%,rgba(255,255,255,0))}
 .hl-fold-1{top:33.3%}.hl-fold-2{top:66.6%}
