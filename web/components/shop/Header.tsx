@@ -13,7 +13,6 @@ export async function Header() {
           <span className="text-display-sm font-semibold tracking-[-0.18px]">Хайрт</span>
         </Link>
         <nav className="flex items-center gap-2">
-          <Link href="/stories" className="btn-text px-2 text-small">{lang === 'en' ? 'Story sites' : 'Түүх сайт'}</Link>
           <Link href="/find" className="btn-text px-2 text-small">{t(lang).findOrder}</Link>
           <LangToggle lang={lang} />
         </nav>

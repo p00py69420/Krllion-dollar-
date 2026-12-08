@@ -3,6 +3,7 @@ import { Footer } from '@/components/shop/Footer';
 import { Demo } from '@/components/shop/Demo';
 import { Start } from '@/components/shop/Start';
 import { MyDrafts } from '@/components/shop/MyDrafts';
+import { StorySection } from '@/components/shop/StorySection';
 import { currentOffer } from '@/lib/shop';
 import { shortDate } from '@/lib/product';
 import { getLang } from '@/lib/lang';
@@ -60,6 +61,7 @@ export default async function Home() {
           <p className="text-body text-body max-w-[60ch]">{d.privacyBody}</p>
         </section>
       </main>
+      <StorySection lang={lang} />
       <Footer lang={lang} />
     </>
   );

@@ -8,7 +8,7 @@ Custom websites for couples, made by hand for each order. Each couple gets one f
 | `stories/<slug>/story.ts` | Their words, dates, colours, fonts, 3D keepsake, music and the order of sections |
 | `public/stories/<slug>/` | Their photos, song and video clips |
 | `stories/index.ts` | The list of all couples (the new-story script adds each one) |
-| `stories/offer.ts` | Packages and prices on the shop page `/stories`. **The prices are placeholders, so set your own.** |
+| `stories/offer.ts` | Add-on packages and prices in the Түүх сайт section of the home page (`/#stories`). **The prices are placeholders, so set your own.** |
 | `components/story/` | The engine: scroll, 3D, sound, sections. You don't need to touch it for an order. |
 
 ## Make a new couple's site
@@ -63,4 +63,4 @@ Pages are sent with `noindex` and use a generic tab title. Links include the ran
 
 ## The examples
 
-`saraa-temuulen` (proposal, ring), `anu-bold` (anniversary, heart, constellation) and `emma-leo` (English, rose) are shown on `/stories`. Their pictures are painted by `npm run story:samples`, so there are no real people or stock photos.
+`saraa-temuulen` (proposal, ring), `anu-bold` (anniversary, heart, constellation) and `emma-leo` (English, rose) are shown in the Түүх сайт section of the home page. Their pictures are painted by `npm run story:samples`, so there are no real people or stock photos.

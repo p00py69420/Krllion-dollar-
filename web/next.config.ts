@@ -42,6 +42,10 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Түүх сайт is a section of the home page now; old links to /stories land there. Couple sites stay at /s/<slug>.
+  async redirects() {
+    return [{ source: '/stories', destination: '/#stories', permanent: true }];
+  },
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
