@@ -332,8 +332,8 @@ function ExtrasStep({ d, c, tpl, edit, upgradeFor, changeTemplate, lang, id, edi
           <p className="text-title font-semibold">{d.password}</p>
           <p className="mt-1 text-small text-muted">{hasPw ? d.passwordSet : d.passwordHint}</p>
           <div className="mt-3 flex gap-2">
-            <input className="field h-12" type="text" autoComplete="off" value={pw} onChange={e => setPw(e.target.value)} aria-label={d.password} minLength={4} />
-            <button type="button" className="btn-secondary h-12 shrink-0" disabled={pw.length < 4} onClick={async () => { const r = await api(`/api/drafts/${id}/password`, { method: 'POST', editKey, json: { password: pw } }); if (r.ok) { setHasPw(true); setPw(''); } else setMsg(d.saveFailed); }}>{d.setPassword}</button>
+            <input className="field h-12" type="text" autoComplete="off" value={pw} onChange={e => setPw(e.target.value)} aria-label={d.password} minLength={6} />
+            <button type="button" className="btn-secondary h-12 shrink-0" disabled={pw.length < 6} onClick={async () => { const r = await api(`/api/drafts/${id}/password`, { method: 'POST', editKey, json: { password: pw } }); if (r.ok) { setHasPw(true); setPw(''); } else setMsg(d.saveFailed); }}>{d.setPassword}</button>
           </div>
           {hasPw && <button type="button" className="btn-text text-small mt-2" onClick={async () => { const r = await api(`/api/drafts/${id}/password`, { method: 'POST', editKey, json: { password: '' } }); if (r.ok) setHasPw(false); }}>{d.removePassword}</button>}
         </div>

@@ -42,7 +42,7 @@ export default async function RecipientPage({ params }: { params: Promise<{ toke
   // 2. Password: only after a valid signed cookie for this link.
   if (f.password && L.draft.password_hash) {
     const jar = await cookies();
-    if (!grantValid(L.tokenHash, jar.get(grantCookieName(L.tokenHash))?.value)) {
+    if (!grantValid(L.tokenHash, L.draft.password_hash, jar.get(grantCookieName(L.tokenHash))?.value)) {
       return <GateShell flower={c.flower} table={c.table} light={c.light} lang={c.lang}><h1>{T.locked}</h1><PasswordGate token={token} lang={c.lang} /></GateShell>;
     }
   }

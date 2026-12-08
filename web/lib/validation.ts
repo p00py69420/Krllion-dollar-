@@ -24,7 +24,7 @@ export const ChangeTemplate = z.object({ slug: SLUG }).strict();
 export const UploadRequest = z.object({ kind: z.enum(['photo', 'voice']).catch('photo'), ext: z.string().toLowerCase().max(5) }).strict();
 export const ScreenshotRequest = z.object({ ext: z.enum(['jpg', 'jpeg', 'png', 'webp']) }).strict();
 
-export const LETTER_PASSWORD_MIN = 4;
+export const LETTER_PASSWORD_MIN = 6;
 export const SetPassword = z.object({ password: z.union([z.literal(''), z.string().min(LETTER_PASSWORD_MIN).max(100)]) }).strict();
 
 const Delivery = z.discriminatedUnion('method', [

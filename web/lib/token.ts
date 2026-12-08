@@ -9,12 +9,13 @@ export const hashToken = (token: string) => createHash('sha256').update(token).d
 export const looksLikeToken = (t: string) => /^[A-Za-z0-9_-]{43}$/.test(t);
 
 const cookieSecret = () => serverKey('link-cookie');
-/** Cookie value proving the right letter password was given for this link. */
-export const grantFor = (tokenHash: string) => createHmac('sha256', cookieSecret()).update('grant:' + tokenHash).digest('base64url');
+/** Cookie value proving the right letter password was given for this link. It includes the current password's
+    hash, so changing the password signs everyone out of the letter at once. */
+export const grantFor = (tokenHash: string, passwordHash: string) => createHmac('sha256', cookieSecret()).update('grant:' + tokenHash + ':' + passwordHash).digest('base64url');
 export const grantCookieName = (tokenHash: string) => 'hg_' + tokenHash.slice(0, 16);
-export function grantValid(tokenHash: string, value: string | undefined) {
+export function grantValid(tokenHash: string, passwordHash: string, value: string | undefined) {
   if (!value) return false;
-  const a = Buffer.from(grantFor(tokenHash)), b = Buffer.from(value);
+  const a = Buffer.from(grantFor(tokenHash, passwordHash)), b = Buffer.from(value);
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
