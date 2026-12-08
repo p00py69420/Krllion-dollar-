@@ -1,7 +1,7 @@
 'use client';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { DraftContent, Lang, Moment } from '@/lib/types';
 import { FLOWERS, LIGHTS, PAPERS, PAPER_HEX, TABLES } from '@/lib/types';
 import type { Dict } from '@/lib/i18n';
@@ -221,15 +221,15 @@ function Toggle({ label, on, onChange, children }: { label: string; on: boolean;
 /** Built-in soft tracks (listen before choosing) or a Spotify / YouTube link. */
 function MusicField({ d, c, edit, lang }: { d: Dict; c: DraftContent; edit: (p: Partial<DraftContent>) => void; lang: Lang }) {
   const [playing, setPlaying] = useState<string | null>(null);
-  const [audio] = useState(() => (typeof Audio !== 'undefined' ? new Audio() : null));
+  const audio = useRef<HTMLAudioElement | null>(null);
   const [link, setLink] = useState(c.music.spotify);
   const bad = link.trim() !== '' && !songEmbed(link);
-  useEffect(() => () => { audio?.pause(); }, [audio]);
+  useEffect(() => () => { audio.current?.pause(); }, []);
   const listen = (id: string) => {
-    if (!audio) return;
-    if (playing === id) { audio.pause(); setPlaying(null); return; }
-    audio.src = `/music/${id}.mp3`; audio.currentTime = 0;
-    audio.play().then(() => setPlaying(id), () => setPlaying(null));
+    const a = (audio.current ??= new Audio());
+    if (playing === id) { a.pause(); setPlaying(null); return; }
+    a.src = `/music/${id}.mp3`;
+    a.play().then(() => setPlaying(id), () => setPlaying(null));
   };
   return (
     <div className="grid gap-3">
