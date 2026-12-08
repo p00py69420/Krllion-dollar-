@@ -42,7 +42,9 @@ export const PlaceOrder = z.object({
 }).strict();
 
 export const Claim = z.object({ screenshotPath: z.string().max(200).nullable().optional() });
-export const Find = z.object({ phone: PHONE, code: ORDER_CODE }).strict();
+/** 6-digit payment code; spaces and dashes typed by the customer are ignored. */
+export const PAYMENT_CODE = z.string().trim().transform(s => s.replace(/[\s-]/g, '')).pipe(z.string().regex(/^[1-9][0-9]{5}$/));
+export const Find = z.object({ phone: PHONE, code: z.union([PAYMENT_CODE, ORDER_CODE]) }).strict();
 export const Unlock = z.object({ token: TOKEN, password: z.string().min(1).max(200) }).strict();
 export const Reply = z.object({ token: TOKEN, body: z.string().trim().min(1).max(1000) }).strict();
 
@@ -92,3 +94,20 @@ export async function parseBodyWithIssue<T extends z.ZodType>(req: Request, sche
   const r = schema.safeParse(raw);
   return r.success ? { data: r.data } : { issue: (r.error.issues[0]?.path ?? ['body']) as (string | number)[] };
 }
+
+/* ---------- Payments: confirm, reject, bank statement import ---------- */
+export const TXN_KEY = z.string().regex(/^(ref|h):[\w\-./:]{1,140}$/);
+export const ConfirmForm = z.object({ id: UUID, txnKey: z.union([TXN_KEY, z.literal('')]).optional() });
+export const DismissForm = z.object({ txnKey: TXN_KEY });
+export const StatementRow = z.object({
+  ref: z.string().trim().max(120).optional().default(''),
+  date: z.string().trim().max(40).optional().default(''),
+  amount: z.number().int().positive().max(100_000_000),
+  description: z.string().max(500).default('')
+}).strict();
+export const StatementImport = z.array(StatementRow).min(1).max(3000);
+export const ColumnMapping = z.object({
+  headerRow: z.number().int().min(0).max(50),
+  date: z.string().max(100), amount: z.string().min(1).max(100), description: z.string().min(1).max(100), ref: z.string().max(100)
+}).strict();
+export type ColumnMappingT = z.infer<typeof ColumnMapping>;

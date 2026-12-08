@@ -9,7 +9,7 @@ export function FindForm({ lang }: { lang: Lang }) {
   const d = t(lang);
   const router = useRouter();
   const [phone, setPhone] = useState('');
-  const [code, setCode] = useState('HT-');
+  const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   return (
@@ -23,7 +23,7 @@ export function FindForm({ lang }: { lang: Lang }) {
       setErr(r.status === 429 ? d.tooMany : r.status === 0 ? d.network : d.notFound);
     }}>
       <div><label className="label" htmlFor="fp">{d.phone}</label><input id="fp" className="field" inputMode="numeric" autoComplete="tel-national" value={phone} onChange={e => setPhone(e.target.value.replace(/\D/g, '').slice(0, 8))} /></div>
-      <div><label className="label" htmlFor="fc">{d.orderCode}</label><input id="fc" className="field uppercase tracking-wider" autoCapitalize="characters" value={code} maxLength={8} onChange={e => setCode(e.target.value.toUpperCase())} /></div>
+      <div><label className="label" htmlFor="fc">{d.orderCode}</label><input id="fc" className="field uppercase tracking-wider" autoCapitalize="characters" autoComplete="off" placeholder="482913" value={code} maxLength={10} aria-describedby="fch" onChange={e => setCode(e.target.value.toUpperCase())} /><p id="fch" className="mt-1 text-caption text-muted">{d.findCodeHint}</p></div>
       {err && <p className="text-small text-error" role="alert">{err}</p>}
       <button type="submit" className="btn-primary" disabled={busy}>{busy ? d.sending : d.find}</button>
     </form>

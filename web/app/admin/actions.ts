@@ -3,12 +3,12 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { checkPassword, endSession, isAdmin, startSession } from '@/lib/admin-auth';
 import { clientIp, db, rateLimit } from '@/lib/server';
-import { markPaid, rejectOrder, regenerateLink, revokeLink, setKeepsakeStatus } from '@/lib/orders';
-import { sendEmail } from '@/lib/notify';
-import { siteUrl } from '@/lib/token';
+import { markPaid, rejectOrder, regenerateLink, revokeLink, setKeepsakeStatus, type ConfirmResult } from '@/lib/orders';
+import type { CustomerNotice } from '@/lib/notify';
+import { importStatement, openOrders, pendingClassified, saveMapping } from '@/lib/payments/admin';
 import { logError } from '@/lib/http';
 import {
-  AdminLogin, DeliveryPriceForm, KeepsakeStatusForm, ModelUpload, OrderId, ProductInput, RejectForm, ShortLinkForm, TemplateForm, parseForm
+  AdminLogin, ColumnMapping, ConfirmForm, DismissForm, StatementImport, DeliveryPriceForm, KeepsakeStatusForm, ModelUpload, OrderId, ProductInput, RejectForm, ShortLinkForm, TemplateForm, parseForm
 } from '@/lib/validation';
 
 /* Only these server actions can change an order's payment status. Each checks the admin session first,
@@ -30,22 +30,74 @@ export async function login(_: unknown, fd: FormData) {
 }
 export async function logout() { await endSession(); redirect('/admin'); }
 
-export async function markPaidAction(fd: FormData) {
+/* ---------- Payment status: the only code paths that confirm or reject an order ---------- */
+
+export type PayState = { ok: boolean; msg: string; notice?: CustomerNotice } | null;
+const who = async () => `admin ${await clientIp()}`;
+const CONFIRM_MSG: Record<ConfirmResult, string> = {
+  ok: 'Төлөгдсөн гэж тэмдэглэлээ ✓', order_not_open: 'Захиалга нээлттэй биш (аль хэдийн төлөгдсөн, цуцлагдсан эсвэл хугацаа дууссан).',
+  txn_used: 'Энэ гүйлгээ өөр захиалгад ашиглагдсан.', txn_missing: 'Гүйлгээ олдсонгүй.', failed: 'Алдаа гарлаа. Дахин оролдоно уу.'
+};
+function refresh() { revalidatePath('/admin', 'layout'); }
+
+/** Mark paid, from the order list, the search box or a bank transfer row (txnKey). */
+export async function confirmAction(_: PayState, fd: FormData): Promise<PayState> {
   await guard();
-  const f = parseForm(fd, OrderId);
-  if (!f) return;
-  if (await markPaid(f.id)) {
-    const { data } = await db().from('orders').select('email, code').eq('id', f.id).maybeSingle();
-    if (data?.email) await sendEmail(data.email, `Хайрт ${data.code}`, `Таны захидал бэлэн боллоо / Your letter is ready.\nЗахиалгын хуудсаа нээнэ үү / Open your order page, or find it at ${siteUrl()}/find with code ${data.code}.`);
-  }
-  revalidatePath('/admin');
+  const f = parseForm(fd, ConfirmForm);
+  if (!f) return { ok: false, msg: 'Буруу хүсэлт.' };
+  const r = await markPaid(f.id, await who(), f.txnKey || null);
+  refresh();
+  return { ok: r.result === 'ok', msg: CONFIRM_MSG[r.result], notice: r.notice };
 }
-export async function rejectAction(fd: FormData) {
+
+/** "Confirm all ✅": every transfer whose code and amount both match. Recomputed here; the page's list is not trusted. */
+export async function confirmAllReadyAction(_: PayState): Promise<PayState> {
+  await guard();
+  const by = await who();
+  const ready = (await pendingClassified(await openOrders())).filter(t => t.kind === 'ready' && t.orderId);
+  let done = 0, failed = 0;
+  for (const t of ready) {
+    if ((await markPaid(t.orderId!, by, t.key)).result === 'ok') done++; else failed++;
+  }
+  refresh();
+  return { ok: failed === 0, msg: `${done} баталгаажлаа${failed ? `, ${failed} алдаатай` : ''}.` };
+}
+
+export async function rejectAction(_: PayState, fd: FormData): Promise<PayState> {
   await guard();
   const f = parseForm(fd, RejectForm);
-  if (f) await rejectOrder(f.id, f.reason || '—');
-  revalidatePath('/admin');
+  if (!f) return { ok: false, msg: 'Буруу хүсэлт.' };
+  const r = await rejectOrder(f.id, f.reason || '—', await who());
+  refresh();
+  return r.ok ? { ok: true, msg: 'Цуцаллаа.', notice: r.notice } : { ok: false, msg: CONFIRM_MSG.order_not_open };
 }
+
+/** A transfer that isn't an order payment: hide it from the list (kept in the database). */
+export async function dismissTxnAction(fd: FormData) {
+  await guard();
+  const f = parseForm(fd, DismissForm);
+  if (f) await db().from('bank_transactions').update({ dismissed_at: new Date().toISOString(), dismissed_by: await who() }).eq('txn_key', f.txnKey).is('order_id', null);
+  refresh();
+}
+
+/** Bank statement rows, already parsed and mapped in the browser. */
+export async function importStatementAction(rows: unknown): Promise<{ ok: boolean; msg: string }> {
+  await guard();
+  const p = StatementImport.safeParse(rows);
+  if (!p.success) return { ok: false, msg: 'Мөрүүдийг уншиж чадсангүй (дүн, утга баганаа шалгана уу).' };
+  try {
+    const r = await importStatement(p.data.map(x => ({ ref: x.ref, date: x.date, amount: x.amount, description: x.description })));
+    refresh();
+    return { ok: true, msg: `${r.added} шинэ гүйлгээ нэмэгдлээ, ${r.duplicates} нь өмнө нь орсон байсан.` };
+  } catch (e) { logError('statement import', e); return { ok: false, msg: 'Хадгалж чадсангүй.' }; }
+}
+
+export async function saveMappingAction(m: unknown) {
+  await guard();
+  const p = ColumnMapping.safeParse(m);
+  if (p.success) await saveMapping(p.data);
+}
+
 export async function regenerateAction(fd: FormData) { await guard(); const f = parseForm(fd, OrderId); if (f) await regenerateLink(f.id); revalidatePath('/admin'); }
 export async function revokeAction(fd: FormData) { await guard(); const f = parseForm(fd, OrderId); if (f) await revokeLink(f.id); revalidatePath('/admin'); }
 

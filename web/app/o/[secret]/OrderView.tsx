@@ -1,66 +1,54 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Lang } from '@/lib/types';
 import { t, money } from '@/lib/i18n';
-import { api, copyText, rememberOrder, uploadSigned } from '@/lib/client';
-import { resizePhoto } from '@/lib/media';
+import { rememberOrder } from '@/lib/client';
+import { useClientValue } from '@/lib/hooks';
 import type { OrderPageData } from '@/lib/order-view';
 import { downloadCard } from './card/draw';
+import { Copy, Row } from './copy';
+import { PaymentDialog } from './PaymentDialog';
 
-function Copy({ value, label, copied }: { value: string; label: string; copied: string }) {
-  const [ok, setOk] = useState(false);
-  return (
-    <button type="button" className="h-10 shrink-0 px-4 rounded-btn border border-ink text-small font-semibold" aria-label={`${label}: ${value}`}
-      onClick={async () => { if (await copyText(value)) { setOk(true); setTimeout(() => setOk(false), 1600); } }}>{ok ? copied : label}</button>
-  );
-}
-function Row({ k, v, copy, copied, big }: { k: string; v: string; copy: string; copied: string; big?: boolean }) {
-  return (
-    <div className="flex items-center justify-between gap-3 py-3 border-b border-hairline-soft last:border-0">
-      <div className="min-w-0"><p className="text-caption text-muted">{k}</p><p className={`${big ? 'text-display-sm' : 'text-title'} font-semibold break-all`}>{v}</p></div>
-      <Copy value={v} label={copy} copied={copied} />
-    </div>
-  );
-}
-
-export function OrderView({ data, secret, lang }: { data: OrderPageData; secret: string; lang: Lang }) {
+export function OrderView({ data, secret, lang, autoPay = false }: { data: OrderPageData; secret: string; lang: Lang; autoPay?: boolean }) {
   const d = t(lang);
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
-  const [shot, setShot] = useState<File | null>(null);
   const open = data.status === 'awaiting_payment' || data.status === 'payment_claimed';
+  const [payOpen, setPayOpen] = useState(autoPay && data.status === 'awaiting_payment');
+  // The link to save: this page without ?pay=1.
+  const pageUrl = useClientValue(() => location.origin + location.pathname, '');
 
   useEffect(() => { rememberOrder(secret, data.code); }, [secret, data.code]);
-  // Waiting for payment or the check: refresh every 15 seconds.
+  // Opened from checkout: drop ?pay=1 so a reload doesn't pop the dialog again.
+  useEffect(() => { if (autoPay) history.replaceState(history.state, '', location.pathname); }, [autoPay]);
+
+  // While the order is open, ask for its status every 15 s (only when the tab is visible). When it changes,
+  // re-render the page from the server: the QR and card appear without a reload.
   useEffect(() => {
     if (!open) return;
-    const iv = setInterval(() => { if (document.visibilityState === 'visible') router.refresh(); }, 15000);
-    return () => clearInterval(iv);
-  }, [open, router]);
+    const check = async () => {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        const r = await fetch(`/api/orders/${secret}/status`, { cache: 'no-store' });
+        const j = (await r.json()) as { ok: boolean; status?: string };
+        if (j.ok && j.status !== data.status) router.refresh();
+      } catch { /* offline: try again next tick */ }
+    };
+    const iv = setInterval(check, 15000);
+    document.addEventListener('visibilitychange', check);
+    return () => { clearInterval(iv); document.removeEventListener('visibilitychange', check); };
+  }, [open, secret, data.status, router]);
 
+  const onClaimed = useCallback(() => { setPayOpen(false); router.refresh(); }, [router]);
   const stage = data.status === 'paid' ? 2 : data.status === 'payment_claimed' ? 1 : 0;
-  const claim = async () => {
-    setBusy(true); setErr('');
-    let screenshotPath: string | null = null;
-    if (shot) {
-      const blob = await resizePhoto(shot, 1800, 0.85).catch(() => null);
-      const u = blob ? await api<{ path: string; signedUrl: string }>(`/api/orders/${secret}/upload`, { method: 'POST', json: { ext: 'jpg' } }) : null;
-      if (blob && u?.ok && (await uploadSigned(u.data.signedUrl, blob))) screenshotPath = u.data.path;
-    }
-    const r = await api(`/api/orders/${secret}/claim`, { method: 'POST', json: { screenshotPath } });
-    setBusy(false);
-    if (r.ok) router.refresh(); else setErr(r.status === 0 ? d.network : d.claimFailed);
-  };
-  const pageUrl = typeof window !== 'undefined' ? location.href : '';
 
   return (
     <div className="grid gap-6">
       <div>
-        <p className="text-small text-muted">{d.orderCode}</p>
-        <div className="flex items-center gap-3"><h1 className="text-display-xl font-bold tracking-wide">{data.code}</h1><Copy value={data.code} label={d.copy} copied={d.copied} /></div>
+        <p className="text-small text-muted">{d.payCode}</p>
+        <div className="flex items-center gap-3"><h1 className="text-display-xl font-bold tracking-wider tabular-nums">{data.paymentCode}</h1><Copy value={data.paymentCode} label={d.copy} copied={d.copied} /></div>
+        <p className="text-caption text-muted">{d.orderCode}: {data.code}</p>
         {data.templateName && <p className="text-small text-muted">{lang === 'en' ? data.templateName.en : data.templateName.mn}{data.recipient ? ` · ${data.recipient}` : ''}</p>}
       </div>
 
@@ -99,7 +87,8 @@ export function OrderView({ data, secret, lang }: { data: OrderPageData; secret:
 
       {open && (
         <div className="rounded-btn bg-surface-soft p-4 text-small">
-          <p className="font-semibold">{d.savePage}</p>
+          <p className="font-semibold">{d.saveWarn(data.paymentCode)}</p>
+          <p className="mt-1 text-muted">{d.findLater}</p>
           <div className="mt-2"><Copy value={pageUrl} label={d.copyPageLink} copied={d.copied} /></div>
         </div>
       )}
@@ -107,40 +96,27 @@ export function OrderView({ data, secret, lang }: { data: OrderPageData; secret:
       {data.status === 'awaiting_payment' && (
         <section className="card p-5" aria-labelledby="bank">
           <h2 id="bank" className="text-display-sm font-semibold">{d.bankTitle}</h2>
-          {data.bank ? (
-            <>
-              <div className="mt-3">
-                <Row k={d.bankAmount} v={money(data.amount)} copy={d.copy} copied={d.copied} big />
-                <Row k={d.bankRef} v={data.code} copy={d.copy} copied={d.copied} big />
-                <Row k={d.bankName} v={data.bank.name} copy={d.copy} copied={d.copied} />
-                <Row k={d.bankAccount} v={data.bank.account} copy={d.copy} copied={d.copied} />
-                <Row k={d.bankHolder} v={data.bank.holder} copy={d.copy} copied={d.copied} />
-              </div>
-              <p className="mt-4 rounded-btn border-2 border-ink p-3 text-body font-semibold">{d.writeCode(data.code)}</p>
-              <p className="mt-2 text-small text-muted">{d.exactAmount}</p>
-              <p className="mt-1 text-small text-muted">{d.validUntil(new Date(data.expiresAt).toLocaleString(lang === 'en' ? 'en-GB' : 'mn-MN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Ulaanbaatar' }))}</p>
-              <div className="mt-5 grid gap-3">
-                <label className="label mb-0" htmlFor="shot">{d.screenshot}</label>
-                <input id="shot" type="file" accept="image/*" className="text-small" onChange={e => setShot(e.target.files?.[0] ?? null)} />
-                <button type="button" className="btn-primary" disabled={busy} onClick={claim}>{busy ? d.sending : d.iPaid}</button>
-                {err && <p className="text-small text-error" role="alert">{err} ({data.code})</p>}
-              </div>
-            </>
-          ) : <p className="mt-2 text-body" role="alert">{d.bankMissing} ({data.code})</p>}
+          <p className="mt-2 text-title font-semibold">{money(data.amount)} · {data.paymentCode}</p>
+          <p className="mt-1 text-small text-muted">{d.writeCode(data.paymentCode)}</p>
+          <button type="button" className="btn-primary mt-4 w-full" onClick={() => setPayOpen(true)}>{d.payOpen}</button>
         </section>
+      )}
+      {(data.status === 'awaiting_payment' || data.status === 'payment_claimed') && (
+        <PaymentDialog data={data} secret={secret} lang={lang} pageUrl={pageUrl} open={payOpen} onClose={() => setPayOpen(false)} onClaimed={onClaimed} />
       )}
 
       {data.status === 'payment_claimed' && (
         <section className="card p-5" role="status">
           <h2 className="text-display-sm font-semibold">{d.steps3[1]}</h2>
           <p className="mt-2 text-body">{d.checking}</p>
-          <p className="mt-2 text-small text-muted">{money(data.amount)} · {data.code}</p>
+          <p className="mt-2 text-small text-muted">{money(data.amount)} · {data.paymentCode}</p>
         </section>
       )}
 
       {data.status === 'paid' && (
         <section className="card p-5" aria-labelledby="ready">
-          <h2 id="ready" className="text-display-sm font-semibold">{d.readyTitle}</h2>
+          <h2 id="ready" className="text-display-lg font-bold">{d.readyCelebrate}</h2>
+          <p className="text-title font-semibold">{d.readyTitle}</p>
           {data.link && data.qr ? (
             <>
               <p className="mt-1 text-body text-muted">{d.readyBody}</p>

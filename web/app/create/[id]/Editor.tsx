@@ -103,7 +103,7 @@ export function Editor({ id, lang }: { id: string; lang: Lang }) {
         {step === 'letter' && <LetterStep {...props} />}
         {step === 'moments' && <MomentsStep {...props} id={id} editKey={key} urls={urls} setUrls={setUrls} />}
         {step === 'extras' && <ExtrasStep {...props} id={id} editKey={key} draft={data.draft} urls={urls} setUrls={setUrls} />}
-        {step === 'preview' && <Checkout d={d} id={id} editKey={key} lang={lang} tpl={tpl} names={defaultNames(c.signature, c.recipient)} flush={flush} onDone={(secret, code) => { rememberOrder(secret, code); router.push(`/o/${secret}`); }} />}
+        {step === 'preview' && <Checkout d={d} id={id} editKey={key} lang={lang} tpl={tpl} names={defaultNames(c.signature, c.recipient)} flush={flush} onDone={(secret, code) => { rememberOrder(secret, code); router.push(`/o/${secret}?pay=1`); }} />}
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-hairline bg-canvas">

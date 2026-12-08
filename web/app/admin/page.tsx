@@ -5,7 +5,8 @@ import { expireStale, letterTokenOf, type OrderRow, type OrderStatus } from '@/l
 import { letterUrl } from '@/lib/token';
 import { money, dict } from '@/lib/i18n';
 import { Login } from './Login';
-import { logout, markPaidAction, rejectAction, regenerateAction, revokeAction } from './actions';
+import { regenerateAction, revokeAction } from './actions';
+import { ConfirmButton, NoticeBadge, RejectBox } from './PayButtons';
 
 export const dynamic = 'force-dynamic';
 const TABS: OrderStatus[] = ['payment_claimed', 'awaiting_payment', 'paid', 'rejected', 'expired'];
@@ -32,7 +33,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     <Shell wide>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-display-lg font-semibold">{d.ordersTitle}</h1>
-        <div className="flex gap-2"><Link href="/admin/production" className="btn-secondary h-11">Production</Link><Link href="/admin/keepsakes" className="btn-secondary h-11">Keepsakes</Link><Link href="/admin/templates" className="btn-secondary h-11">{d.templatesTitle}</Link><form action={logout}><button className="btn-text">{d.signOut}</button></form></div>
+        <Link href="/admin/payments" className="btn-secondary h-11">Төлбөр тулгах</Link>
       </div>
       <nav className="mt-4 flex gap-2 overflow-x-auto pb-2">
         {TABS.map((st, i) => <Link key={st} href={`/admin?s=${st}`} className="pill" aria-pressed={st === s}>{d.orderStatus[st]} ({counts[i]})</Link>)}
@@ -44,18 +45,20 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             return (
               <li key={o.id} className="card p-4 grid gap-3 sm:grid-cols-[1fr_200px]">
                 <div className="grid gap-1 text-small">
-                  <p className="text-display-sm font-semibold">{o.code} · {money(o.amount_mnt)}</p>
+                  <p className="text-display-sm font-semibold tabular-nums">{o.payment_code ?? '—'} · {money(o.amount_mnt)} <span className="text-small font-normal text-muted">{o.code}</span></p>
                   <p>{tname[o.template_id] ?? '—'} · {o.customer_name} · <a className="underline" href={`tel:${o.phone}`}>{o.phone}</a>{o.email ? ` · ${o.email}` : ''}</p>
                   <p className="text-muted">Created {fmt(o.created_at)}{o.claimed_at ? ` · claimed ${fmt(o.claimed_at)}` : ''}{o.paid_at ? ` · paid ${fmt(o.paid_at)}` : ''}{o.opened_at ? ` · opened ${fmt(o.opened_at)}` : ''}</p>
                   {o.keepsake && <p>+ Keepsake: {o.keepsake.product.name_en}, {o.keepsake.color?.name_en}, “{o.keepsake.names}”, {o.keepsake.delivery.method === 'delivery' ? `delivery to ${o.keepsake.delivery.district}` : 'pickup'} · {money(o.keepsake_mnt)} + delivery {money(o.delivery_mnt)}</p>}
                   {o.reject_reason && <p>Reason: {o.reject_reason}</p>}
+                  {o.reviewed_by && <p className="text-muted">Reviewed by {o.reviewed_by}{o.reviewed_at ? `, ${fmt(o.reviewed_at)}` : ''}</p>}
+                  {(o.status === 'paid' || o.status === 'rejected') && <p><NoticeBadge notice={o.customer_notice} /></p>}
                   {tok && <p className="break-all">Link: <a className="underline" href={letterUrl(tok)} target="_blank" rel="noreferrer">{letterUrl(tok)}</a></p>}
                   {o.status === 'paid' && !tok && <p className="text-error">Link is off.</p>}
                   {replyOf[o.id] && <p className="rounded-btn bg-surface-soft p-2">Reply: {replyOf[o.id]}</p>}
                   {(o.status === 'awaiting_payment' || o.status === 'payment_claimed') && (
                     <div className="mt-2 flex flex-wrap gap-2 items-start">
-                      <form action={markPaidAction}><input type="hidden" name="id" value={o.id} /><button className="btn-primary h-11">{d.markPaid}</button></form>
-                      <form action={rejectAction} className="flex gap-2"><input type="hidden" name="id" value={o.id} /><input name="reason" className="field h-11 w-56" placeholder={d.rejectReasonPh} /><button className="btn-secondary h-11">{d.reject}</button></form>
+                      <ConfirmButton id={o.id} label={d.markPaid} />
+                      <RejectBox id={o.id} />
                     </div>
                   )}
                   {o.status === 'paid' && (

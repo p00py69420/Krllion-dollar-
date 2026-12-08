@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { db } from '@/lib/server';
 import { grantCookieName, grantValid, siteUrl } from '@/lib/token';
 import { letterByToken } from '@/lib/letter';
+import { after } from 'next/server';
 import { notifyOwner } from '@/lib/notify';
 import { fail, ok } from '@/lib/http';
 import { parseBody, Reply } from '@/lib/validation';
@@ -19,6 +20,7 @@ export async function POST(req: Request) {
   if (L.draft.password_hash && L.tpl.features.password && !grantValid(L.tokenHash, L.draft.password_hash, (await cookies()).get(grantCookieName(L.tokenHash))?.value)) return fail('locked', 403);
   const { error } = await db().from('replies').insert({ order_id: L.order.id, body: text });
   if (error) return fail('replied', 409);
-  await notifyOwner(`Хайрт: reply received on ${L.order.code}\n${siteUrl()}/admin`);
+  const code = L.order.code;
+  after(() => notifyOwner({ subject: `Хайрт: reply on ${code}`, text: `💌 Хайрт: reply received on ${code}\n${siteUrl()}/admin` }));
   return ok();
 }

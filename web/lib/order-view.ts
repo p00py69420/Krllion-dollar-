@@ -4,6 +4,7 @@ import { db } from './server';
 import { letterUrl } from './token';
 import { letterTokenOf, orderBySecret } from './orders';
 import { bankDetails } from './payments/bank';
+import { messengerUrl } from './env';
 import { templateById } from './view';
 import { ensureShortId, shortUrl } from './keepsake';
 
@@ -23,7 +24,7 @@ export async function orderPage(secret: string) {
   const qr = link ? await QRCode.toDataURL(link, { margin: 4, width: 720, errorCorrectionLevel: 'H', color: { dark: '#2B2420', light: '#FFFFFF' } }) : null;
   const c = (draft?.content ?? {}) as { recipient?: string; lang?: string };
   return {
-    code: o.code, status: o.status, amount: o.amount_mnt, expiresAt: o.expires_at, rejectReason: o.reject_reason,
+    code: o.code, paymentCode: o.payment_code ?? o.code, status: o.status, messenger: messengerUrl(), amount: o.amount_mnt, expiresAt: o.expires_at, rejectReason: o.reject_reason,
     draftId: o.draft_id, templateName: tpl ? { mn: tpl.name_mn, en: tpl.name_en } : null,
     recipient: c.recipient ?? '', letterLang: c.lang === 'en' ? 'en' : 'mn',
     bank: bankDetails(), link, qr, opened: !!o.opened_at, reply: reply?.body ?? null,

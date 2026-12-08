@@ -1,6 +1,8 @@
 // End-to-end checks through the same APIs the pages call.
 // Usage: E2E_BASE=https://<deployment> [E2E_BYPASS=<vercel protection bypass>] node tests/e2e.mjs
 // Creates test drafts and one test order (name "TEST e2e"); reject or ignore them in /admin.
+// E2E_CONFIRM=1: after "I've transferred", waits up to 5 min for someone to confirm the order in /admin/payments,
+// then checks the order page shows the QR (the full payment flow).
 const B = (process.env.E2E_BASE || 'http://localhost:3000').replace(/\/$/, '');
 const BYPASS = process.env.E2E_BYPASS ? { 'x-vercel-protection-bypass': process.env.E2E_BYPASS } : {};
 const _fetch = globalThis.fetch;
@@ -65,7 +67,13 @@ try {
   ok('order: delivery without address refused', noAddr.data.error === 'keepsake_delivery', noAddr.data.error);
   const o = await j(`/api/drafts/${id}/order`, { method: 'POST', key, body: { ...base, phone: '99000000', keepsake: { productId: prod.id, colorId: 'charcoal', names: 'Сансар ♥ Номин ӨҮ', delivery: { method: 'delivery', address: 'TEST address', district: 'Хан-Уул', khoroo: 3, phone: '99000000' } } } });
   ok('order with keepsake + delivery', o.s === 200 && /^HT-[2-9A-HJ-NP-Z]{5}$/.test(o.data.code), `${o.data.code}`);
-  const { secret, code } = o.data;
+  const { secret, code, paymentCode: pc } = o.data;
+  ok('order has a 6-digit payment code', /^[1-9]\d{5}$/.test(pc || ''), pc);
+  const st0 = await j(`/api/orders/${secret}/status`);
+  ok('status endpoint: awaiting_payment', st0.data.status === 'awaiting_payment', JSON.stringify(st0.data));
+  const pay = await j(`/o/${secret}?pay=1`);
+  ok('payment popup: code + instruction + save warning', pay.text.includes(pc) && pay.text.includes(`Гүйлгээний утга дээр ${pc} гэж бичнэ үү`) && pay.text.includes('Энэ хуудсыг хадгалаарай'));
+  ok('status endpoint: bad secret → 404', (await j('/api/orders/nope/status')).s === 404);
   ok('second order for same letter blocked', (await j(`/api/drafts/${id}/order`, { method: 'POST', key, body: { ...base, phone: '99000000' } })).data.error === 'open');
   ok('template change blocked while order open', (await j(`/api/drafts/${id}/template`, { method: 'POST', key, body: { slug: 'heirloom' } })).s === 409);
   const op = await j(`/o/${secret}`);
@@ -75,6 +83,7 @@ try {
   const hdr = (await fetch(B + '/')).headers;
   ok('security headers (CSP, Permissions-Policy, HSTS)', /default-src 'self'/.test(hdr.get('content-security-policy') || '') && /camera=\(\)/.test(hdr.get('permissions-policy') || '') && /max-age/.test(hdr.get('strict-transport-security') || ''));
   ok('"I\'ve transferred" → checking (client cannot set paid)', cl.data.status === 'payment_claimed', JSON.stringify(cl.data));
+  ok('status endpoint: payment_claimed after claim', (await j(`/api/orders/${secret}/status`)).data.status === 'payment_claimed');
   const sid = k.data.qrUrl.split('/q/')[1];
   const q = await j(`/q/${sid}`);
   ok('printed QR link before payment says "not open yet"', q.s === 200 && q.text.includes('удахгүй нээгдэнэ'), `status ${q.s}`);
@@ -84,6 +93,9 @@ try {
   const f = await j('/api/find', { method: 'POST', body: { phone: '99000000', code: code.toLowerCase() } });
   ok('find: right phone + code → new order link', f.s === 200 && f.data.secret);
   ok('find: old order link stops working', !(await j(`/o/${secret}`)).text.includes(code));
+  const f2 = await j('/api/find', { method: 'POST', body: { phone: '99000000', code: pc.slice(0, 3) + ' ' + pc.slice(3) } });
+  ok('find: phone + 6-digit payment code (with a space) works', f2.s === 200 && f2.data.code === code);
+  const latest = f2.data.secret;
   let limited = false; for (let i = 0; i < 5; i++) if ((await j('/api/find', { method: 'POST', body: { phone: '99000002', code } })).s === 429) { limited = true; break; }
   ok('find: rate limit (5 tries / 15 min)', limited);
 
@@ -97,7 +109,17 @@ try {
   ok('blank draft + upgrade Note → Letter', b2.s === 200 && up2.s === 200);
   const empty = await j(`/api/drafts/${b2.data.id}/order`, { method: 'POST', key: b2.data.key, body: { ...base, phone: '99000000', lang: 'en' } });
   ok('empty letter cannot be ordered', empty.data.error === 'content', (empty.data.problems || []).join(' | '));
-  out.push(`INFO  test order ${code}, drafts ${id}, ${b2.data.id}`);
+  out.push(`INFO  test order ${code} / payment code ${pc}, drafts ${id}, ${b2.data.id}`);
+
+  // 9. full flow: owner confirms in admin → the customer's page turns into the QR screen
+  if (process.env.E2E_CONFIRM === '1' && latest) {
+    console.log(`Waiting for ${pc} (${code}) to be confirmed in /admin/payments …`);
+    let st = '';
+    for (let i = 0; i < 60 && st !== 'paid'; i++) { st = (await j(`/api/orders/${latest}/status`)).data.status; if (st !== 'paid') await new Promise(r => setTimeout(r, 5000)); }
+    ok('owner confirmed → status paid', st === 'paid', st);
+    const done = await j(`/o/${latest}`);
+    ok('customer page shows "Бэлэн боллоо! 🎉" + QR', done.text.includes('Бэлэн боллоо') && done.text.includes('data:image/png;base64'));
+  }
 } catch (e) { out.push('CRASH ' + (e.stack || e)); }
 console.log(out.join('\n'));
 process.exitCode = out.some(l => l.startsWith('FAIL') || l.startsWith('CRASH')) ? 1 : 0;

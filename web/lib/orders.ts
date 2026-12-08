@@ -1,8 +1,11 @@
 import 'server-only';
+import { after } from 'next/server';
+import { randomInt } from 'crypto';
 import { db } from './server';
 import { decryptToken, encryptToken, hashToken, newToken, siteUrl } from './token';
 import { newOrderCode, uniqueAmount } from './payments/bank';
-import { notifyOwner } from './notify';
+import { notifyCustomer, notifyOwner, type CustomerNotice } from './notify';
+import { customerPaidNote, customerRejectedNote, ownerClaimNote } from './messages';
 import type { Template } from './types';
 import { ensureShortId } from './keepsake';
 import type { Delivery, KeepsakeColor, KeepsakeStatus } from './keepsake-shared';
@@ -14,11 +17,21 @@ export type OrderRow = {
   letter_token_hash: string | null; letter_token_enc: string | null; opened_at: string | null; claimed_at: string | null;
   paid_at: string | null; reject_reason: string | null; expires_at: string; created_at: string;
   keepsake: StoredKeepsake | null; keepsake_mnt: number; delivery_mnt: number; keepsake_status: KeepsakeStatus | null;
+  payment_code: string | null; order_secret_enc: string | null; reviewed_at: string | null; reviewed_by: string | null; customer_notice: CustomerNotice | null;
 };
 export type StoredKeepsake = { productId: string; product: { name_mn: string; name_en: string }; color: KeepsakeColor | undefined; colorId: string; names: string; delivery: Delivery };
 export const OPEN: OrderStatus[] = ['awaiting_payment', 'payment_claimed'];
 
 export async function expireStale() { await db().rpc('expire_stale_orders'); }
+
+/** 6 digits, never starting with 0, so it survives being typed into a number field or a spreadsheet. */
+export const newPaymentCode = () => String(randomInt(100000, 1000000));
+
+/** The customer's private order page, for emails. Orders made before the link was stored point to /find. */
+export const orderUrlOf = (o: Pick<OrderRow, 'order_secret_enc'>) => {
+  const secret = decryptToken(o.order_secret_enc);
+  return secret ? `${siteUrl()}/o/${secret}` : `${siteUrl()}/find`;
+};
 
 /** Order page lookup by its secret link. */
 export async function orderBySecret(secret: string) {
@@ -41,50 +54,56 @@ export async function createOrder(o: { draftId: string; template: Template; name
   for (let i = 0; i < 30; i++) {
     const secret = newToken();
     const { data, error } = await db().from('orders').insert({
-      draft_id: o.draftId, template_id: o.template.id, code: newOrderCode(), base_amount_mnt: base,
+      draft_id: o.draftId, template_id: o.template.id, code: newOrderCode(), payment_code: newPaymentCode(), base_amount_mnt: base,
       amount_mnt: uniqueAmount(base, i >= 10), customer_name: o.name, phone: o.phone, email: o.email,
       keepsake: k?.stored ?? null, keepsake_mnt: k?.keepsakeMnt ?? 0, delivery_mnt: k?.deliveryMnt ?? 0,
-      order_secret_hash: hashToken(secret)
-    }).select('code').single();
-    if (data) return { secret, code: data.code as string };
+      order_secret_hash: hashToken(secret), order_secret_enc: encryptToken(secret)
+    }).select('code, payment_code').single();
+    if (data) return { secret, code: data.code as string, paymentCode: data.payment_code as string };
     if (error?.code !== '23505') { console.error('[order create]', error?.message); return { error: 'failed' as const }; }
   }
   return { error: 'failed' as const };
 }
 
+/** "I've transferred". The order is saved first; the owner is told after the response is sent, and a failed
+    message is only logged, so the customer is never blocked by Telegram. */
 export async function claimPayment(order: OrderRow, screenshotPath: string | null, templateName: string) {
   const path = screenshotPath && screenshotPath.startsWith(`orders/${order.id}/`) && !screenshotPath.includes('..') ? screenshotPath : null;
   const { data } = await db().from('orders').update({ status: 'payment_claimed', claimed_at: new Date().toISOString(), ...(path ? { screenshot_path: path } : {}) })
     .eq('id', order.id).eq('status', 'awaiting_payment').select('id').maybeSingle();
   if (!data) return false;
-  const k = order.keepsake;
-  const ks = k ? `\n+ Keepsake: ${k.product.name_en}, ${k.color?.name_en ?? ''}, "${k.names}", ${k.delivery.method === 'delivery' ? `delivery to ${k.delivery.district} ${k.delivery.khoroo}-р хороо` : 'pickup'}` : '';
-  await notifyOwner(`Хайрт: "I've transferred"\n${order.code}\n${order.amount_mnt.toLocaleString('en-US')}₮\n${templateName}${ks}\n${order.customer_name}, ${order.phone}${path ? '\nScreenshot attached' : ''}\n${siteUrl()}/admin`);
+  after(() => notifyOwner(ownerClaimNote(order, templateName, !!path, `${siteUrl()}/admin/payments?q=${order.payment_code ?? order.code}`)));
   return true;
 }
 
-/** Admin only. The one place an order becomes paid: issues the letter link (hash for lookups, encrypted copy for the order page). */
-export async function markPaid(orderId: string) {
+export type ConfirmResult = 'ok' | 'order_not_open' | 'txn_used' | 'txn_missing' | 'failed';
+
+/** Admin only. The one place an order becomes paid (database function confirm_payment, all or nothing):
+    optionally claims a bank transaction, issues the letter link, records who confirmed, then emails the customer. */
+export async function markPaid(orderId: string, by: string, txnKey: string | null = null): Promise<{ result: ConfirmResult; notice?: CustomerNotice }> {
   const token = newToken();
-  const now = new Date().toISOString();
-  const { data: o } = await db().from('orders').select('draft_id, keepsake').eq('id', orderId).maybeSingle();
-  if (!o) return false;
-  const { data } = await db().from('orders').update({
-    status: 'paid', paid_at: now, reviewed_at: now,
-    letter_token_hash: hashToken(token), letter_token_enc: encryptToken(token),
-    ...(o.keepsake ? { keepsake_status: 'in_queue', keepsake_updated_at: now } : {})
-  }).eq('id', orderId).in('status', OPEN).select('id').maybeSingle();
+  const { data: result, error } = await db().rpc('confirm_payment', {
+    p_order: orderId, p_txn_key: txnKey, p_by: by, p_token_hash: hashToken(token), p_token_enc: encryptToken(token)
+  });
+  if (error) { console.error('[confirm_payment]', error.message); return { result: 'failed' }; }
+  if (result !== 'ok') return { result: result as ConfirmResult };
+  const { data: o } = await db().from('orders').select('draft_id, email, code, payment_code, order_secret_enc').eq('id', orderId).single();
   // Every paid letter gets a permanent short QR link (/q/…) that survives link regeneration.
-  if (data) await ensureShortId(o.draft_id);
-  return !!data;
+  await ensureShortId(o.draft_id);
+  const notice = await notifyCustomer({ email: o.email }, customerPaidNote(o, orderUrlOf(o)));
+  await db().from('orders').update({ customer_notice: notice }).eq('id', orderId);
+  return { result: 'ok', notice };
 }
 export async function setKeepsakeStatus(orderId: string, status: KeepsakeStatus) {
   await db().from('orders').update({ keepsake_status: status, keepsake_updated_at: new Date().toISOString() }).eq('id', orderId).eq('status', 'paid').not('keepsake', 'is', null);
 }
-export async function rejectOrder(orderId: string, reason: string) {
-  const { data } = await db().from('orders').update({ status: 'rejected', reject_reason: reason.slice(0, 300), reviewed_at: new Date().toISOString() })
-    .eq('id', orderId).in('status', OPEN).select('id').maybeSingle();
-  return !!data;
+export async function rejectOrder(orderId: string, reason: string, by: string): Promise<{ ok: boolean; notice?: CustomerNotice }> {
+  const { data: o } = await db().from('orders').update({ status: 'rejected', reject_reason: reason.slice(0, 300), reviewed_at: new Date().toISOString(), reviewed_by: by })
+    .eq('id', orderId).in('status', OPEN).select('email, code, payment_code, order_secret_enc').maybeSingle();
+  if (!o) return { ok: false };
+  const notice = await notifyCustomer({ email: o.email }, customerRejectedNote(o, reason.slice(0, 300), orderUrlOf(o)));
+  await db().from('orders').update({ customer_notice: notice }).eq('id', orderId);
+  return { ok: true, notice };
 }
 /** Admin: new letter link (old QR stops working), or revoke (no link until regenerated). */
 export async function regenerateLink(orderId: string) {
