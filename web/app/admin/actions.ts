@@ -6,9 +6,10 @@ import { clientIp, db, rateLimit } from '@/lib/server';
 import { markPaid, rejectOrder, regenerateLink, revokeLink, setKeepsakeStatus, type ConfirmResult } from '@/lib/orders';
 import type { CustomerNotice } from '@/lib/notify';
 import { importStatement, openOrders, pendingClassified, saveMapping } from '@/lib/payments/admin';
+import { saveSettings } from '@/lib/shop';
 import { logError } from '@/lib/http';
 import {
-  AdminLogin, ColumnMapping, ConfirmForm, DismissForm, StatementImport, DeliveryPriceForm, KeepsakeStatusForm, ModelUpload, OrderId, ProductInput, RejectForm, ShortLinkForm, TemplateForm, parseForm
+  AdminLogin, ColumnMapping, ConfirmForm, DismissForm, StatementImport, KeepsakeStatusForm, ModelUpload, OrderId, ProductInput, RejectForm, ShortLinkForm, CutoffList, SettingsForm, parseForm
 } from '@/lib/validation';
 
 /* Only these server actions can change an order's payment status. Each checks the admin session first,
@@ -101,15 +102,23 @@ export async function saveMappingAction(m: unknown) {
 export async function regenerateAction(fd: FormData) { await guard(); const f = parseForm(fd, OrderId); if (f) await regenerateLink(f.id); revalidatePath('/admin'); }
 export async function revokeAction(fd: FormData) { await guard(); const f = parseForm(fd, OrderId); if (f) await revokeLink(f.id); revalidatePath('/admin'); }
 
-export async function saveTemplate(fd: FormData) {
+/* ---------- shop settings: prices, printer capacity, holiday cut-offs ---------- */
+
+export type SettingsState = { ok: boolean; msg: string } | null;
+export async function saveSettingsAction(_: SettingsState, fd: FormData): Promise<SettingsState> {
   await guard();
-  const f = parseForm(fd, TemplateForm);
-  if (!f) return;
-  await db().from('templates').update({
-    price_mnt: f.price_mnt, max_chars: f.max_chars, max_moments: f.max_moments,
-    name_mn: f.name_mn, name_en: f.name_en, tagline_mn: f.tagline_mn, tagline_en: f.tagline_en, active: f.active === 'on'
-  }).eq('id', f.id);
-  revalidatePath('/admin/templates');
+  const f = parseForm(fd, SettingsForm);
+  if (!f) return { ok: false, msg: 'Утгуудаа шалгана уу (үнэ ба тоо зөвхөн тоогоор).' };
+  let raw: unknown;
+  try { raw = JSON.parse(f.cutoffs || '[]'); } catch { return { ok: false, msg: 'Баярын огноонуудыг уншиж чадсангүй.' }; }
+  const cut = CutoffList.safeParse(raw);
+  if (!cut.success) return { ok: false, msg: 'Баярын огноо YYYY-MM-DD хэлбэртэй байх ёстой.' };
+  await saveSettings({
+    keepsakePrice: f.keepsakePrice, digitalEnabled: f.digitalEnabled === 'on', digitalPrice: f.digitalPrice,
+    deliveryPrice: f.deliveryPrice, dailyLimit: f.dailyLimit, productionDays: f.productionDays, cutoffs: cut.data
+  });
+  revalidatePath('/', 'layout');
+  return { ok: true, msg: 'Хадгаллаа ✓' };
 }
 
 /* ---------- keepsake ---------- */
@@ -126,12 +135,6 @@ export async function shortLinkAction(fd: FormData) {
   const f = parseForm(fd, ShortLinkForm);
   if (f) await db().from('drafts').update({ short_active: f.active === 'on' }).eq('id', f.draft);
   revalidatePath('/admin/production');
-}
-export async function saveDeliveryPrice(fd: FormData) {
-  await guard();
-  const f = parseForm(fd, DeliveryPriceForm);
-  if (f) await db().from('settings').upsert({ key: 'delivery_price_mnt', value: f.delivery_price_mnt, updated_at: new Date().toISOString() });
-  revalidatePath('/admin/keepsakes');
 }
 export async function saveProduct(input: unknown) {
   await guard();

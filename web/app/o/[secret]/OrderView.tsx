@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Lang } from '@/lib/types';
 import { t, money } from '@/lib/i18n';
+import { shortDate } from '@/lib/product';
 import { rememberOrder } from '@/lib/client';
 import { useClientValue } from '@/lib/hooks';
 import type { OrderPageData } from '@/lib/order-view';
@@ -67,10 +68,11 @@ export function OrderView({ data, secret, lang, autoPay = false }: { data: Order
             </ol>
           )}
           <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
-            <dt>{d.ksLetter}</dt><dd className="text-right">{money(data.letterMnt)}</dd>
-            <dt>{d.ksItem}</dt><dd className="text-right">{money(data.keepsakeMnt)}</dd>
+            {data.letterMnt > 0 && <><dt>{d.ksLetter}</dt><dd className="text-right">{money(data.letterMnt)}</dd></>}
+            <dt>{data.letterMnt > 0 ? d.ksItem : d.productName}</dt><dd className="text-right">{money(data.keepsakeMnt)}</dd>
             <dt>{d.ksShip}</dt><dd className="text-right">{money(data.deliveryMnt)}</dd>
           </dl>
+          {data.readyOn && data.keepsakeStatus !== 'delivered' && data.status !== 'rejected' && data.status !== 'expired' && <p className="mt-2 font-semibold">{d.readyAround(shortDate(data.readyOn))}</p>}
         </section>
       )}
 

@@ -1,4 +1,6 @@
-import type { DraftContent, Features, Lang, LetterView, Template } from './types';
+import type { DraftContent, Lang, LetterView } from './types';
+import { BASE_FEATURES } from './product';
+import { musicView } from './music-view';
 import { emptyContent } from './content';
 
 /** Drawn sample "photos" for demos (no stock images, no remote files). */
@@ -39,43 +41,38 @@ const copy = {
   }
 };
 
-/** How each template looks in the shop and in "Start with example". */
-export const DEMO_LOOK: Record<Template['slug'], Pick<DraftContent, 'flower' | 'table' | 'light' | 'paper'>> = {
-  note: { flower: 'tulip', table: 'oak', light: 'day', paper: 'ivory' },
-  letter: { flower: 'rose', table: 'oak', light: 'day', paper: 'blush' },
-  garden: { flower: 'peony', table: 'oak', light: 'day', paper: 'sage' },
-  heirloom: { flower: 'lily', table: 'walnut', light: 'candle', paper: 'ivory' }
-};
+/** How the demo letter looks before the visitor changes anything. */
+export const DEMO_LOOK: Pick<DraftContent, 'flower' | 'table' | 'light' | 'paper'> = { flower: 'rose', table: 'oak', light: 'day', paper: 'blush' };
+const DEMO_TRACK = 'gymnopedie-1';
 
 /** Draft content for "Start with example": sample words, no photos (those are the sender's own). */
-export function sampleContent(t: Template, lang: Lang): DraftContent {
+export function sampleContent(lang: Lang): DraftContent {
   const c = copy[lang];
-  const f = t.features;
   return {
-    ...emptyContent(lang), ...DEMO_LOOK[t.slug],
-    recipient: c.to, signature: c.from, body: [...c.body].slice(0, t.max_chars).join(''),
-    moments: c.moments.slice(0, Math.min(t.max_moments, 6)).map((m, i) => ({
+    ...emptyContent(lang), ...DEMO_LOOK,
+    recipient: c.to, signature: c.from, body: c.body,
+    moments: c.moments.map((m, i) => ({
       id: 'ex' + i + Math.random().toString(36).slice(2, 7), title: m[0] as string, text: m[1] as string, date: '',
-      photo: null, place: f.place && m[2] ? { name: m[2] as string, lat: m[3] as number, lng: m[4] as number } : null, song: ''
+      photo: null, place: m[2] ? { name: m[2] as string, lat: m[3] as number, lng: m[4] as number } : null, song: ''
     })),
-    openWhen: c.ow.slice(0, f.open_when).map(([title, body], i) => ({ id: 'ow' + i, title, body }))
+    openWhen: c.ow.map(([title, body], i) => ({ id: 'ow' + i, title, body })),
+    music: { track: DEMO_TRACK, spotify: '' }
   };
 }
 
 /** The shop's live demo: the real letter component with sample words and drawn sample photos. */
-export function sampleView(t: Pick<Template, 'slug' | 'features' | 'max_moments'>, lang: Lang, look = DEMO_LOOK[t.slug]): LetterView {
+export function sampleView(lang: Lang, look = DEMO_LOOK): LetterView {
   const c = copy[lang];
-  const f: Features = t.features;
   const dates = ['2021-05-14', '2021-12-30', '2022-07-21', '2023-03-08', '2023-10-02', '2024-06-16'];
   return {
-    lang, slug: t.slug, features: f, ...look,
+    lang, features: { ...BASE_FEATURES, day_night: look.light === 'candle' }, music: musicView({ track: DEMO_TRACK, spotify: '' }), ...look,
     recipient: c.to, signature: c.from, body: c.body,
-    moments: c.moments.slice(0, Math.min(t.max_moments, 6)).map((m, i) => ({
-      id: 'demo-' + i, title: m[0] as string, text: m[1] as string, date: f.photos ? dates[i] : '',
-      photoUrl: f.photos ? scene(i) : null, photo_x: 50, photo_y: 50, photo_zoom: 1,
-      place: f.place && m[2] ? { name: m[2] as string, lat: m[3] as number, lng: m[4] as number } : null, song: ''
+    moments: c.moments.map((m, i) => ({
+      id: 'demo-' + i, title: m[0] as string, text: m[1] as string, date: dates[i],
+      photoUrl: scene(i), photo_x: 50, photo_y: 50, photo_zoom: 1,
+      place: m[2] ? { name: m[2] as string, lat: m[3] as number, lng: m[4] as number } : null, song: ''
     })),
-    openWhen: c.ow.slice(0, f.open_when).map(([title, body]) => ({ title, body })),
+    openWhen: c.ow.map(([title, body]) => ({ title, body })),
     voiceUrl: null, replied: false
   };
 }

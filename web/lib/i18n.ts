@@ -38,7 +38,7 @@ export const dict = {
     lights: { day: 'Өдөр', candle: 'Лааны гэрэл' } as Record<string, string>,
     papers: { ivory: 'Зааны ясан', blush: 'Ягаавтар', sky: 'Цэнхэр', sage: 'Ногоовтор' } as Record<string, string>,
     // editor
-    steps: { look: 'Харагдах байдал', letter: 'Захидал', moments: 'Дурсамжууд', extras: 'Нэмэлт', preview: 'Урьдчилан үзэх' } as Record<string, string>,
+    steps: { keepsake: 'Дурсгал', look: 'Захидлын харагдах байдал', letter: 'Захидал', moments: 'Дурсамж ба нэмэлт', preview: 'Урьдчилан үзэх' } as Record<string, string>,
     stepOf: (i: number, n: number) => `${i}/${n} алхам`,
     next: 'Үргэлжлүүлэх', back: 'Буцах',
     flower: 'Цэцэг', table: 'Ширээ', light: 'Гэрэл', paper: 'Цаасны өнгө', letterLang: 'Захидлын хэл',
@@ -70,6 +70,35 @@ export const dict = {
     needRecipient: 'Хүлээн авагчийн нэрийг бичнэ үү.', needBody: 'Захидлаа бичнэ үү.',
     tooManyMoments: (n: number) => `Энэ загварт ${n} хүртэл дурсамж багтана.`,
     openOrder: (c: string) => `Энэ захидалд нээлттэй захиалга (${c}) байна. Захиалгаа «Захиалгаа олох» хуудаснаас нээнэ үү.`,
+    // one product
+    productName: 'Дурсгал + захидал',
+    heroTitleK: 'Хайртдаа нээгдэх захидалтай 3D дурсгал',
+    heroSubK: 'Таны нэрс, QR код бүхий 3D хэвлэсэн дурсгал. Утсаараа уншуулахад цэцгийн дундах ширээн дээр лацдсан захидал нээгдэнэ.',
+    howK: [
+      ['Дурсгалаа загварчлах', 'Хэлбэр, өнгө, нэрсээ сонгоно. 3D урьдчилан харна.'],
+      ['Захидлаа бичих', 'Захидал, дурсамж, зураг, хөгжмөө нэмнэ. Бүртгэл хэрэггүй, урьдчилан үзэх нь үнэгүй.'],
+      ['Шилжүүлээд хүлээж авах', 'Банкаар шилжүүлнэ. Бид дурсгалыг хэвлэж өгнө, QR нь захидлыг нээнэ.']
+    ] as [string, string][],
+    everything: 'Бүгд багтсан', noTiers: 'Нэмэлт төлбөргүй, бүх боломж нээлттэй.',
+    momentsUpTo: 'Зурагтай 12 хүртэл дурсамж, газар, дуу', musicIncl: 'Арын хөгжим эсвэл Spotify дуу', keepsakeIncl: 'Нэрс, QR код бүхий 3D хэвлэсэн дурсгал',
+    readyAround: (dt: string) => `Бэлэн болох: ${dt} орчим`,
+    soonNoPrice: 'Удахгүй захиалга авч эхэлнэ. Ноорог бичиж эхэлж болно.',
+    kindKeepsake: 'Дурсгал + захидал', kindDigital: 'Зөвхөн дижитал захидал', kindDigitalHint: 'Хол байгаа хүмүүст: QR кодыг зураг (PNG) хэлбэрээр авна, хэвлэсэн дурсгалгүй.',
+    ksNeedDesign: 'Дурсгалынхаа хэлбэр, өнгө, нэрсийг сонгоно уу.',
+    ksModelSoon: 'Хэлбэрийн 3D загвар удахгүй нэмэгдэнэ. Одоохондоо ойролцоо дүрс харагдана.',
+    // extras
+    extrasTitle: 'Нэмэлт (заавал биш)', extrasHint: 'Хүссэнээ асаагаарай. Бүгд үнэд багтсан.',
+    groupPrivacy: 'Нууц үг ба нээгдэх өдөр', groupSound: 'Хөгжим ба дуут зурвас', groupMore: 'Нэмэлт захидал, хариу, гэрэл',
+    musicTitle: 'Арын хөгжим', musicHint: 'Лацыг дармагц эгшиглэнэ. Spotify холбоос буулгавал оронд нь түүнийг харуулна.', musicNone: 'Хөгжимгүй',
+    musicSpotify: 'Эсвэл Spotify / YouTube холбоос', musicListen: 'Сонсох', musicStop: 'Зогсоох', winter: 'Өвлийн',
+    dayNightToggle: 'Дурсамж нээх бүрт өдрөөс шөнө болно', replyToggle: 'Хүлээн авагч нэг удаа хариу бичиж болно',
+    countdownOn: 'Нээгдэх өдөр тавих', passwordOn: 'Нууц үгээр түгжих', voiceOn: 'Дуут зурвас нэмэх', openWhenOn: '«Ийм үед нээгээрэй» захидлууд',
+    // date picker
+    pickDate: 'Огноо сонгох', pickTime: 'Цаг', clearDate: 'Арилгах', prevMonth: 'Өмнөх сар', nextMonth: 'Дараагийн сар', done: 'Болсон',
+    months: ['1-р сар', '2-р сар', '3-р сар', '4-р сар', '5-р сар', '6-р сар', '7-р сар', '8-р сар', '9-р сар', '10-р сар', '11-р сар', '12-р сар'],
+    weekdays: ['Да', 'Мя', 'Лх', 'Пү', 'Ба', 'Бя', 'Ня'],
+    readyOnLabel: 'Бэлэн болох',
+    unlockPast: 'Өнгөрсөн цаг сонгосон байна. Ирээдүйн өдөр, цаг сонгоно уу.', changeVoice: 'Бичлэг солих',
     // order page
     orderCode: 'Захиалгын код', copy: 'Хуулах', copied: 'Хуулагдлаа',
     payTitle: 'Төлбөр төлөх', payCode: 'Төлбөрийн код', payOpen: 'Төлбөрийн мэдээлэл харах', close: 'Хаах',
@@ -154,7 +183,7 @@ export const dict = {
     tables: { oak: 'Pale oak', walnut: 'Dark walnut' } as Record<string, string>,
     lights: { day: 'Day', candle: 'Candlelight' } as Record<string, string>,
     papers: { ivory: 'Ivory', blush: 'Blush', sky: 'Sky', sage: 'Sage' } as Record<string, string>,
-    steps: { look: 'Look', letter: 'Letter', moments: 'Moments', extras: 'Extras', preview: 'Preview' } as Record<string, string>,
+    steps: { keepsake: 'Keepsake', look: 'How the letter looks', letter: 'Letter', moments: 'Moments and extras', preview: 'Preview' } as Record<string, string>,
     stepOf: (i: number, n: number) => `Step ${i} of ${n}`,
     next: 'Continue', back: 'Back',
     flower: 'Flower', table: 'Table', light: 'Light', paper: 'Paper colour', letterLang: 'Letter language',
@@ -185,6 +214,35 @@ export const dict = {
     needRecipient: "Add the recipient's name.", needBody: 'Write your letter.',
     tooManyMoments: (n: number) => `This template holds up to ${n} moments.`,
     openOrder: (c: string) => `This letter already has an open order (${c}). Open it from "Find my order".`,
+    // one product
+    productName: 'Keepsake + letter',
+    heroTitleK: 'A 3D keepsake that opens a love letter',
+    heroSubK: 'A 3D-printed keepsake with your names and a QR code. Scan it with a phone and a sealed letter opens on a table among the flowers.',
+    howK: [
+      ['Design the keepsake', 'Pick the shape, colour and names. See it in 3D.'],
+      ['Write the letter', 'Add the letter, moments, photos and music. No account, previews are free.'],
+      ['Transfer and receive', 'Pay by bank transfer. We print the keepsake; its QR opens the letter.']
+    ] as [string, string][],
+    everything: 'Everything included', noTiers: 'No add-ons to buy: every feature is included.',
+    momentsUpTo: 'Up to 12 moments with photos, places and songs', musicIncl: 'Background music or a Spotify song', keepsakeIncl: 'A 3D-printed keepsake with your names and QR code',
+    readyAround: (dt: string) => `Ready around ${dt}`,
+    soonNoPrice: 'Orders open soon. You can already start writing.',
+    kindKeepsake: 'Keepsake + letter', kindDigital: 'Digital letter only', kindDigitalHint: 'For people far away: you get the QR code as an image (PNG), no printed keepsake.',
+    ksNeedDesign: 'Choose the shape, colour and names for the keepsake.',
+    ksModelSoon: "The 3D model for this shape is coming soon; you're seeing a stand-in.",
+    // extras
+    extrasTitle: 'Extras (optional)', extrasHint: 'Turn on what you like. All included in the price.',
+    groupPrivacy: 'Password and opening day', groupSound: 'Music and voice note', groupMore: 'More letters, reply, light',
+    musicTitle: 'Background music', musicHint: 'Starts the moment the seal is tapped. Paste a Spotify link to show that instead.', musicNone: 'No music',
+    musicSpotify: 'Or a Spotify / YouTube link', musicListen: 'Listen', musicStop: 'Stop', winter: 'Winter',
+    dayNightToggle: 'Day turns to night as moments are opened', replyToggle: 'They can write back once',
+    countdownOn: 'Set an opening day', passwordOn: 'Lock with a password', voiceOn: 'Add a voice note', openWhenOn: '"Open when…" letters',
+    // date picker
+    pickDate: 'Pick a date', pickTime: 'Time', clearDate: 'Clear', prevMonth: 'Previous month', nextMonth: 'Next month', done: 'Done',
+    months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
+    weekdays: ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'],
+    readyOnLabel: 'Ready',
+    unlockPast: 'That time has already passed. Pick a future day and time.', changeVoice: 'Replace recording',
     orderCode: 'Order code', copy: 'Copy', copied: 'Copied',
     payTitle: 'Pay for your order', payCode: 'Payment code', payOpen: 'Show payment details', close: 'Close',
     payInstructionEn: (c: string) => `Write ${c} in the transfer description.`,
@@ -247,7 +305,8 @@ export const letterText = {
     invalid: 'Энэ холбоос захидал нээхгүй байна. Илгээсэн хүнээсээ шинэ холбоос асуугаарай.',
     openWhen: 'Ийм үед нээгээрэй', voice: 'Дуут зурвас', play: 'Сонсох', pause: 'Зогсоох',
     replyTitle: 'Хариу бичих', replyHint: 'Нэг удаа хариу илгээж болно.', send: 'Илгээх', replySent: 'Хариу тань илгээгдлээ.', replyDone: 'Та хариу илгээсэн байна.', replyFailed: 'Илгээж чадсангүй. Дахин оролдоно уу.',
-    place: 'Газар', song: 'Дуу', preview: 'Урьдчилан үзэх', sampleReply: 'Жишээ болон урьдчилан үзэхэд хариу илгээгдэхгүй.'
+    place: 'Газар', song: 'Дуу', preview: 'Урьдчилан үзэх', sampleReply: 'Жишээ болон урьдчилан үзэхэд хариу илгээгдэхгүй.',
+    skip: 'Алгасах', music: 'Хөгжим', musicOn: 'Хөгжим асаах', musicOff: 'Хөгжим унтраах'
   },
   en: {
     tapSeal: 'Tap the seal to open', moments: 'Moments', tapMoment: 'Tap a moment on the table to open it',
@@ -257,7 +316,8 @@ export const letterText = {
     invalid: "This link doesn't open a letter. Ask the person who sent it for a new one.",
     openWhen: 'Open when…', voice: 'Voice note', play: 'Play', pause: 'Pause',
     replyTitle: 'Write back', replyHint: 'You can send one reply.', send: 'Send', replySent: 'Your reply is on its way.', replyDone: 'You already replied.', replyFailed: "Couldn't send. Try again.",
-    place: 'Place', song: 'Song', preview: 'Preview', sampleReply: "Replies aren't sent from an example or preview."
+    place: 'Place', song: 'Song', preview: 'Preview', sampleReply: "Replies aren't sent from an example or preview.",
+    skip: 'Skip', music: 'Music', musicOn: 'Turn music on', musicOff: 'Turn music off'
   }
 };
 export type LetterText = (typeof letterText)['mn'];

@@ -41,7 +41,6 @@ export function ProductEditor({ product }: { product: KeepsakeProduct }) {
         <div className="grid grid-cols-2 gap-3">
           <label className="text-small">Name МН<input className="field h-11 mt-1" value={p.name_mn} onChange={e => setP({ ...p, name_mn: e.target.value })} /></label>
           <label className="text-small">Name EN<input className="field h-11 mt-1" value={p.name_en} onChange={e => setP({ ...p, name_en: e.target.value })} /></label>
-          <label className="text-small">Price (₮)<input type="number" min={0} className="field h-11 mt-1" value={p.price_mnt} onChange={e => setP({ ...p, price_mnt: Number(e.target.value) })} /></label>
           <label className="text-small flex items-center gap-2 mt-6"><input type="checkbox" checked={p.active} onChange={e => setP({ ...p, active: e.target.checked })} /> Active</label>
         </div>
         <label className="text-small">Model URL (.glb or .fbx; empty = placeholder plaque)

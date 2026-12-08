@@ -6,7 +6,6 @@ import { decryptToken, encryptToken, hashToken, newToken, siteUrl } from './toke
 import { newOrderCode, uniqueAmount } from './payments/bank';
 import { notifyCustomer, notifyOwner, type CustomerNotice } from './notify';
 import { customerPaidNote, customerRejectedNote, ownerClaimNote } from './messages';
-import type { Template } from './types';
 import { ensureShortId } from './keepsake';
 import type { Delivery, KeepsakeColor, KeepsakeStatus } from './keepsake-shared';
 
@@ -17,7 +16,7 @@ export type OrderRow = {
   letter_token_hash: string | null; letter_token_enc: string | null; opened_at: string | null; claimed_at: string | null;
   paid_at: string | null; reject_reason: string | null; expires_at: string; created_at: string;
   keepsake: StoredKeepsake | null; keepsake_mnt: number; delivery_mnt: number; keepsake_status: KeepsakeStatus | null;
-  payment_code: string | null; order_secret_enc: string | null; reviewed_at: string | null; reviewed_by: string | null; customer_notice: CustomerNotice | null;
+  payment_code: string | null; order_secret_enc: string | null; production_day: string | null; ready_on: string | null; reviewed_at: string | null; reviewed_by: string | null; customer_notice: CustomerNotice | null;
 };
 export type StoredKeepsake = { productId: string; product: { name_mn: string; name_en: string }; color: KeepsakeColor | undefined; colorId: string; names: string; delivery: Delivery };
 export const OPEN: OrderStatus[] = ['awaiting_payment', 'payment_claimed'];
@@ -41,10 +40,14 @@ export async function orderBySecret(secret: string) {
   return data as OrderRow | null;
 }
 
-/** "Get my letter": one open order per draft. Returns the secret for /o/[secret] (shown once, never stored). */
-export async function createOrder(o: { draftId: string; template: Template; name: string; phone: string; email: string | null; keepsake?: { stored: StoredKeepsake; keepsakeMnt: number; deliveryMnt: number } | null }) {
-  const k = o.keepsake ?? null;
-  const base = o.template.price_mnt + (k ? k.keepsakeMnt + k.deliveryMnt : 0);
+/** "Get my letter": one open order per draft. Returns the secret for /o/[secret] (shown once, never stored in plain text).
+    `priceMnt` is the product price from admin settings; keepsake orders also get a printer slot and a ready date. */
+export async function createOrder(o: {
+  draftId: string; templateId: string; name: string; phone: string; email: string | null; priceMnt: number;
+  keepsake: { stored: StoredKeepsake; deliveryMnt: number; productionDay: string; readyOn: string } | null;
+}) {
+  const k = o.keepsake;
+  const base = o.priceMnt + (k ? k.deliveryMnt : 0);
   await expireStale();
   const { data: open } = await db().from('orders').select('code').eq('draft_id', o.draftId).in('status', OPEN).maybeSingle();
   if (open) return { error: 'open' as const, code: open.code as string };
@@ -54,9 +57,10 @@ export async function createOrder(o: { draftId: string; template: Template; name
   for (let i = 0; i < 30; i++) {
     const secret = newToken();
     const { data, error } = await db().from('orders').insert({
-      draft_id: o.draftId, template_id: o.template.id, code: newOrderCode(), payment_code: newPaymentCode(), base_amount_mnt: base,
+      draft_id: o.draftId, template_id: o.templateId, code: newOrderCode(), payment_code: newPaymentCode(), base_amount_mnt: base,
       amount_mnt: uniqueAmount(base, i >= 10), customer_name: o.name, phone: o.phone, email: o.email,
-      keepsake: k?.stored ?? null, keepsake_mnt: k?.keepsakeMnt ?? 0, delivery_mnt: k?.deliveryMnt ?? 0,
+      keepsake: k?.stored ?? null, keepsake_mnt: k ? o.priceMnt : 0, delivery_mnt: k?.deliveryMnt ?? 0,
+      production_day: k?.productionDay ?? null, ready_on: k?.readyOn ?? null,
       order_secret_hash: hashToken(secret), order_secret_enc: encryptToken(secret)
     }).select('code, payment_code').single();
     if (data) return { secret, code: data.code as string, paymentCode: data.payment_code as string };

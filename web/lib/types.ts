@@ -30,17 +30,27 @@ export type Moment = {
 };
 export type OpenWhen = { id: string; title: string; body: string };
 
+/** The keepsake the sender designs in step 1 (delivery is chosen at checkout). */
+export type KeepsakeDesign = { productId: string; colorId: string; names: string };
+/** Background music: a built-in track id, or a Spotify link (which wins when both are set). */
+export type Music = { track: string; spotify: string };
+/** Optional extras the sender switches on. */
+export type Extras = { dayNight: boolean; reply: boolean };
+
 /** Everything a sender writes. Stored as drafts.content (jsonb). */
 export type DraftContent = {
   lang: Lang; recipient: string; signature: string; body: string;
   flower: Flower; table: Table; light: Light; paper: Paper;
   moments: Moment[]; openWhen: OpenWhen[];
+  kind: 'keepsake' | 'digital'; keepsake: KeepsakeDesign | null; music: Music; extras: Extras;
 };
 
 /** What the letter view renders: content with media resolved to short-lived URLs. */
 export type MomentView = Omit<Moment, 'photo'> & { photoUrl: string | null; photo_x: number; photo_y: number; photo_zoom: number };
+/** Music as the letter plays it: a local file (starts on the seal tap) or a Spotify embed. */
+export type MusicView = { kind: 'track'; src: string; credit: string } | { kind: 'embed'; service: 'spotify' | 'youtube'; src: string } | null;
 export type LetterView = {
-  lang: Lang; slug: Template['slug']; features: Features;
+  lang: Lang; features: Features; music: MusicView;
   recipient: string; signature: string; body: string;
   flower: Flower; table: Table; light: Light; paper: Paper;
   moments: MomentView[]; openWhen: { title: string; body: string }[];

@@ -1,5 +1,4 @@
 import { claimPayment, orderBySecret } from '@/lib/orders';
-import { templateById } from '@/lib/view';
 import { fail, ok } from '@/lib/http';
 import { clientIp, rateLimit } from '@/lib/server';
 import { Claim, parseBody } from '@/lib/validation';
@@ -17,7 +16,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ secret:
   if (o.status === 'payment_claimed') return ok({ status: o.status });
   if (o.status !== 'awaiting_payment') return fail('status', 409, { status: o.status });
   const shot = (await parseBody(req, Claim))?.screenshotPath ?? null;
-  const tpl = await templateById(o.template_id);
-  const done = await claimPayment(o, typeof shot === 'string' ? shot : null, tpl ? `${tpl.name_en} / ${tpl.name_mn}` : '');
+  const done = await claimPayment(o, typeof shot === 'string' ? shot : null, o.keepsake ? 'Дурсгал + захидал' : 'Зөвхөн дижитал захидал');
   return done ? ok({ status: 'payment_claimed' }) : fail('status', 409);
 }

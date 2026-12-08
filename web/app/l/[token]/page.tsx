@@ -36,7 +36,7 @@ export default async function RecipientPage({ params }: { params: Promise<{ toke
   }
   const c = L.draft.content;
   const T = letterText[c.lang] ?? letterText.mn;
-  const f = L.tpl.features;
+  const f = L.features;
 
   // 1. Opening date: only the countdown is sent, no content.
   if (f.countdown && L.draft.unlock_at && isFuture(L.draft.unlock_at)) {
@@ -52,6 +52,6 @@ export default async function RecipientPage({ params }: { params: Promise<{ toke
   // 3. The letter. Record the first opening for the sender.
   if (!L.order.opened_at) await db().from('orders').update({ opened_at: new Date().toISOString() }).eq('id', L.order.id).is('opened_at', null);
   const { count } = await db().from('replies').select('id', { count: 'exact', head: true }).eq('order_id', L.order.id);
-  const view = await buildView(L.draft, L.tpl, (count ?? 0) > 0);
+  const view = await buildView(L.draft, (count ?? 0) > 0);
   return <RecipientLetter view={view} token={token} storageKey={L.tokenHash.slice(0, 12)} />;
 }

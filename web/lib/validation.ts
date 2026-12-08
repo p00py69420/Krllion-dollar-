@@ -12,7 +12,8 @@ export const ORDER_CODE = z.string().trim().toUpperCase().transform(s => s.repla
 export const LANG = z.enum(['mn', 'en']).catch('mn');
 export const SLUG = z.enum(['note', 'letter', 'garden', 'heirloom']);
 
-export const StartDraft = z.object({ template: SLUG, mode: z.enum(['example', 'blank']).catch('blank'), lang: LANG }).strict();
+/** `template` is accepted (and ignored) so old links and cached pages keep working. */
+export const StartDraft = z.object({ template: SLUG.optional(), mode: z.enum(['example', 'blank']).catch('blank'), lang: LANG }).strict();
 
 export const SaveDraft = z.object({
   content: z.record(z.string(), z.unknown()).optional(), // shape enforced by sanitizeContent
@@ -31,14 +32,15 @@ const Delivery = z.discriminatedUnion('method', [
   z.object({ method: z.literal('pickup') }).strict(),
   z.object({ method: z.literal('delivery'), address: z.string().trim().min(1).max(200), district: z.string().max(40), khoroo: z.coerce.number().int().min(1).max(50), phone: PHONE }).strict()
 ]);
-export const KeepsakeChoiceSchema = z.object({ productId: UUID, colorId: z.string().max(40), names: z.string().max(200), delivery: Delivery }).strict();
 
 export const PlaceOrder = z.object({
   name: z.string().trim().min(1).max(80),
   phone: PHONE,
   email: z.union([z.literal(''), z.email().max(200)]).optional().default(''),
   lang: LANG,
-  keepsake: KeepsakeChoiceSchema.nullable().optional()
+  /** keepsake: the design comes from the saved draft; only delivery is chosen at checkout */
+  kind: z.enum(['keepsake', 'digital']).optional().default('keepsake'),
+  delivery: Delivery.optional()
 }).strict();
 
 export const Claim = z.object({ screenshotPath: z.string().max(200).nullable().optional() });
@@ -55,6 +57,16 @@ export const RejectForm = z.object({ id: UUID, reason: z.string().trim().max(300
 export const KeepsakeStatusForm = z.object({ id: UUID, status: z.enum(['in_queue', 'printing', 'ready', 'delivered']) });
 export const ShortLinkForm = z.object({ draft: UUID, active: z.literal('on').optional() });
 export const DeliveryPriceForm = z.object({ delivery_price_mnt: z.coerce.number().int().min(0).max(1_000_000) });
+const money = z.union([z.literal(''), z.coerce.number().int().min(0).max(10_000_000)]).transform(v => (v === '' || v === 0 ? null : v));
+export const SettingsForm = z.object({
+  keepsakePrice: money, digitalPrice: money, digitalEnabled: z.literal('on').optional(),
+  deliveryPrice: z.coerce.number().int().min(0).max(1_000_000),
+  dailyLimit: z.coerce.number().int().min(1).max(500), productionDays: z.coerce.number().int().min(0).max(60),
+  cutoffs: z.string().max(4000) // JSON array, checked below
+});
+export const CutoffList = z.array(z.object({
+  orderBy: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), banner_mn: z.string().trim().max(200), banner_en: z.string().trim().max(200)
+}).strict()).max(12);
 export const TemplateForm = z.object({
   id: UUID, name_mn: z.string().trim().min(1).max(60), name_en: z.string().trim().min(1).max(60),
   tagline_mn: z.string().max(160).optional().default(''), tagline_en: z.string().max(160).optional().default(''),

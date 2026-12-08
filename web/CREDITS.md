@@ -51,3 +51,24 @@ Every image and library used by Хайрт, with its source and license. Only CC
 
 - No Lottie files are shipped: the seal crack, butterflies and candle are drawn in SVG and animated with GSAP/CSS instead.
 - No CC0/public-domain tulip or sunflower plate with a verifiable direct download was found, so the tulip is drawn and sunflower is not offered.
+
+## Music
+
+Background tracks inside letters, by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/). Downloaded at build time by `scripts/fetch-music.mjs`; not stored in git; played only inside letters, never offered as a download. Credit is shown on /credits and under each letter that uses a track.
+
+- "Gymnopedie No 1" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0
+- "Meditation Impromptu 01" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0
+- "Meditation Impromptu 02" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0
+- "Touching Moments Two - Higher" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0
+- "Touching Moments Four - Melody" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0
+- "Heartwarming" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0
+- "Peaceful Desolation" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0
+- "Dreamer" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0
+- "Carefree" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0
+- "Smooth Lovin" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0
+- "Frost Waltz" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0
+- "Silent Night" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0
+- "Jingle Bells" Kevin MacLeod (incompetech.com), Licensed under Creative Commons: By Attribution 4.0
+
+Pixabay Music: none used yet. If any track is added from Pixabay (Pixabay Content License, no credit required), list it here anyway.
+Nothing with a non-commercial license is used.

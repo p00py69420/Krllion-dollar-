@@ -21,7 +21,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <Link href="/admin/payments" className="pill">Төлбөр</Link>
             <Link href="/admin/production" className="pill">Production</Link>
             <Link href="/admin/keepsakes" className="pill">Keepsakes</Link>
-            <Link href="/admin/templates" className="pill">Templates</Link>
+            <Link href="/admin/settings" className="pill">Үнэ ба тохиргоо</Link>
             <form action={logout} className="ml-auto"><button className="btn-text">Гарах</button></form>
           </div>
         </nav>

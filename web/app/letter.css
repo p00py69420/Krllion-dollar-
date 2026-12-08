@@ -84,7 +84,23 @@
 .hl-crack{fill:none;stroke:var(--wax-lo);stroke-width:1.6;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
 .hl-seal:not(:disabled){animation:hlSealHint 3s ease-in-out 1.5s infinite}
 @keyframes hlSealHint{0%,82%,100%{transform:none}90%{transform:scale(1.07)}}
-.hl-tap{margin:0;padding:6px 14px;border-radius:999px;background:rgba(251,247,238,.85);font-size:15px;color:var(--ink)}
+.hl-tap{margin:0;padding:6px 14px;border-radius:999px;background:rgba(251,247,238,.85);font-size:15px;color:var(--ink);animation:hlPulse 2.4s ease-in-out infinite}
+
+/* opening: the envelope floats over the letter, which is laid out (hidden) from the start, so nothing jumps */
+.hl-scene{position:fixed;inset:0;z-index:-1;pointer-events:none;transform-origin:50% 40%}
+.hl-compact .hl-scene{position:absolute}
+.hl-env-layer{position:absolute;inset:0 0 auto 0;padding:inherit;z-index:3;display:flex;flex-direction:column;align-items:center;pointer-events:none}
+.hl-env-layer>*{pointer-events:auto}
+.hl-env-layer .hl-env-wrap{margin-top:0}
+.hl-sealed .hl-letter,.hl-sealed .hl-after,.hl-sealed .hl-card-slot{visibility:hidden}
+.hl-fold{position:absolute;left:0;right:0;height:16px;margin-top:-8px;pointer-events:none;opacity:0;z-index:2;
+  background:linear-gradient(rgba(60,40,20,0),rgba(60,40,20,.2) 48%,rgba(255,255,255,.45) 52%,rgba(255,255,255,0))}
+.hl-fold-1{top:33.3%}.hl-fold-2{top:66.6%}
+.hl-skip{position:fixed;right:16px;bottom:22px;z-index:20;min-height:44px;padding:0 18px;border:0;border-radius:999px;background:rgba(251,247,238,.92);color:var(--ink);font-size:15px;box-shadow:0 6px 14px -8px rgba(0,0,0,.5)}
+.hl-compact .hl-skip{position:absolute}
+.hl-reduce .hl-letter{animation:hlFade .4s ease}
+.hl-credit{margin:22px 0 0;font:12px/1.45 var(--font-inter),system-ui,sans-serif;color:var(--soft);text-align:center}
+.hl-embed{width:100%}.hl-embed iframe{display:block;width:100%;border:0;border-radius:12px}
 
 /* the letter */
 .hl-letter{position:relative;width:100%;background:var(--paper);color:var(--ink);padding:52px 26px 40px;border-radius:2px;

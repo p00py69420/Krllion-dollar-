@@ -28,6 +28,10 @@ export async function listTemplates(all = false): Promise<Template[]> {
   if (error) console.error('[templates]', error.message);
   return (data ?? []) as Template[];
 }
+/** Drafts and orders still need a template row (foreign key). Every letter now uses the full one. */
+export async function mainTemplate() {
+  return (await templateBySlug('heirloom')) ?? (await listTemplates(true))[0] ?? null;
+}
 export async function templateBySlug(slug: string) {
   const { data } = await db().from('templates').select('*').eq('slug', slug).maybeSingle();
   return data as Template | null;

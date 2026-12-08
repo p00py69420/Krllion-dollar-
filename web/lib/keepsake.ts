@@ -2,7 +2,8 @@ import 'server-only';
 import { randomBytes } from 'crypto';
 import { db } from './server';
 import { siteUrl } from './token';
-import { charLen, NAMES_MAX, UB_DISTRICTS, qrAreaOf, textAreaOf, type KeepsakeChoice, type KeepsakeProduct } from './keepsake-shared';
+import { charLen, NAMES_MAX, UB_DISTRICTS, qrAreaOf, textAreaOf, type Delivery, type KeepsakeProduct } from './keepsake-shared';
+import type { KeepsakeDesign } from './types';
 
 export async function listProducts(all = false): Promise<KeepsakeProduct[]> {
   let q = db().from('keepsake_products').select('*').order('sort');
@@ -11,33 +12,25 @@ export async function listProducts(all = false): Promise<KeepsakeProduct[]> {
   return (data ?? []).map(p => ({ ...p, qr_area: qrAreaOf(p.qr_area), text_area: textAreaOf(p.text_area), colors: Array.isArray(p.colors) ? p.colors : [] })) as KeepsakeProduct[];
 }
 
-export async function deliveryPrice() {
-  const { data } = await db().from('settings').select('value').eq('key', 'delivery_price_mnt').maybeSingle();
-  const v = Number(data?.value ?? process.env.DELIVERY_PRICE_MNT ?? 0);
-  return isFinite(v) && v >= 0 ? Math.round(v) : 0;
-}
-
-/** Check a keepsake choice from the browser. Returns the clean choice and its prices, or an error code. */
-export async function checkKeepsake(raw: unknown) {
-  const r = (raw && typeof raw === 'object' ? raw : null) as Record<string, unknown> | null;
-  if (!r) return null;
+/** Check the keepsake design (from the draft) and the delivery (from checkout). Returns the clean stored value or an error code. */
+export async function checkKeepsake(design: KeepsakeDesign | null, rawDelivery: unknown, deliveryPrice: number) {
+  if (!design) return { error: 'keepsake_product' as const };
   const products = await listProducts();
-  const p = products.find(x => x.id === r.productId);
+  const p = products.find(x => x.id === design.productId);
   if (!p) return { error: 'keepsake_product' as const };
-  const color = p.colors.find(c => c.id === r.colorId) ?? p.colors[0];
-  const names = String(r.names ?? '').replace(/\s+/g, ' ').trim();
+  const color = p.colors.find(c => c.id === design.colorId) ?? p.colors[0];
+  const names = design.names.replace(/\s+/g, ' ').trim();
   if (!names || charLen(names) > NAMES_MAX) return { error: 'keepsake_names' as const };
-  const d = (r.delivery ?? {}) as Record<string, unknown>;
-  let delivery: KeepsakeChoice['delivery'];
+  const d = (rawDelivery ?? {}) as Record<string, unknown>;
+  let delivery: Delivery;
   if (d.method === 'delivery') {
     const address = String(d.address ?? '').trim().slice(0, 200), district = String(d.district ?? ''), khoroo = Math.round(Number(d.khoroo)), phone = String(d.phone ?? '').replace(/\D/g, '');
     if (!address || !UB_DISTRICTS.includes(district) || !(khoroo >= 1 && khoroo <= 50) || !/^[0-9]{8}$/.test(phone)) return { error: 'keepsake_delivery' as const };
     delivery = { method: 'delivery', address, district, khoroo, phone };
   } else delivery = { method: 'pickup' };
-  const deliveryMnt = delivery.method === 'delivery' ? await deliveryPrice() : 0;
   return {
     stored: { productId: p.id, product: { name_mn: p.name_mn, name_en: p.name_en }, color, colorId: color?.id ?? '', names, delivery },
-    keepsakeMnt: p.price_mnt, deliveryMnt
+    deliveryMnt: delivery.method === 'delivery' ? deliveryPrice : 0
   };
 }
 

@@ -1,21 +1,21 @@
 'use client';
 import { useState } from 'react';
-import type { DraftContent, Lang, Template } from '@/lib/types';
+import type { DraftContent, Lang } from '@/lib/types';
 import { FLOWERS, LIGHTS, TABLES } from '@/lib/types';
 import { t } from '@/lib/i18n';
 import { DEMO_LOOK, sampleView } from '@/lib/samples';
 import { Letter } from '@/components/letter/Letter';
 
 /** Live demo: the real letter with sample words; visitors can try flowers, table and light. */
-export function Demo({ tpl, lang }: { tpl: Template; lang: Lang }) {
+export function Demo({ lang }: { lang: Lang }) {
   const d = t(lang);
-  const [look, setLook] = useState(DEMO_LOOK[tpl.slug]);
+  const [look, setLook] = useState(DEMO_LOOK);
   const [key, setKey] = useState(0);
   const set = (p: Partial<Pick<DraftContent, 'flower' | 'table' | 'light'>>) => { setLook({ ...look, ...p }); setKey(key + 1); };
   return (
     <section aria-label={d.tryDemo}>
       <div className="relative h-[min(780px,85dvh)] overflow-y-auto overflow-x-hidden rounded-card border border-hairline">
-        <Letter key={key} view={sampleView(tpl, lang, look)} mode="demo" compact />
+        <Letter key={key} view={sampleView(lang, look)} mode="demo" compact />
       </div>
       <p className="mt-2 text-caption text-muted">{d.demoNote}</p>
       <div className="mt-6 grid gap-6 sm:grid-cols-3">

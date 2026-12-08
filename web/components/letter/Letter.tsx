@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import type { Flower, LetterView } from '@/lib/types';
 import { PAPER_HEX } from '@/lib/types';
@@ -49,45 +49,87 @@ export function Letter({ view, mode, onReply, storageKey, compact }: Props) {
   const extra = FLOWER_IMAGES[COMPANION[view.flower]] ?? [];
   const ready = usePreload([table, ...main, ...extra.slice(0, 1)]);
   const [stage, setPhase] = useState<'sealed' | 'opening' | 'open'>('sealed');
-  // Already opened in this tab, or reduced motion: straight to the open letter.
+  // Already opened in this tab, or reduced motion: straight to the open letter (with a fade).
   const remembered = useStorage(storageKey ? 'hl-open-' + storageKey : null, 'session') !== null;
   const phase = reduce || remembered ? 'open' : stage;
   const [seen, setSeen] = useState<string[]>([]);
   const [active, setActive] = useState<{ i: number; from: DOMRect | null; rot: number } | null>(null);
   const [ow, setOw] = useState<number | null>(null);
   const root = useRef<HTMLDivElement>(null);
+  const tl = useRef<gsap.core.Timeline | null>(null);
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
     if (storageKey && phase === 'open' && !remembered) writeStorage('hl-open-' + storageKey, '1', 'session');
   }, [storageKey, phase, remembered]);
+  useEffect(() => () => { tl.current?.kill(); audio.current?.pause(); }, []);
 
+  /** Background music. Started from the seal tap: the tap is the gesture browsers require before playing sound. */
+  const startMusic = useCallback(() => {
+    if (view.music?.kind !== 'track') return;
+    if (!audio.current) { audio.current = new Audio(view.music.src); audio.current.loop = true; audio.current.volume = 0.6; }
+    audio.current.play().then(() => setPlaying(true), () => setPlaying(false));
+  }, [view.music]);
+  const toggleMusic = () => { if (playing) { audio.current?.pause(); setPlaying(false); } else startMusic(); };
+
+  /**
+   * The opening, one timeline (≤ 3.5 s). The letter is laid out from the start (hidden), so nothing jumps:
+   * seal cracks → flap opens in 3D → sheet slides out → the real letter grows from the sheet and unfolds twice
+   * while the table eases closer → lines fade in → moments are set down.
+   */
   const open = useCallback(() => {
     if (phase !== 'sealed') return;
+    startMusic();
     const el = root.current;
     if (reduce || !el) { setPhase('open'); return; }
-    setPhase('opening');
     const q = gsap.utils.selector(el);
-    const tl = gsap.timeline({ onComplete: () => setPhase('open') });
-    tl.to(q('.hl-crack'), { strokeDashoffset: 0, duration: 0.32, ease: 'power1.in' })
-      .to(q('.hl-seal-l'), { x: -30, y: 26, rotation: -32, opacity: 0, duration: 0.55, ease: 'power2.in' }, '+=0.08')
-      .to(q('.hl-seal-r'), { x: 30, y: 30, rotation: 26, opacity: 0, duration: 0.55, ease: 'power2.in' }, '<')
-      .to(q('.hl-env-flap'), { rotateX: 180, duration: 0.5, ease: 'power2.inOut' }, '-=0.25')
-      .set(q('.hl-env-flap'), { zIndex: 0 })
-      .to(q('.hl-env-sheet'), { yPercent: -58, duration: 0.6, ease: 'power2.out' })
-      .to(q('.hl-env-wrap'), { opacity: 0, y: 24, scale: 0.97, duration: 0.4, ease: 'power1.in' }, '+=0.1');
-  }, [phase, reduce]);
+    const [sheet] = q('.hl-env-sheet') as HTMLElement[];
+    const [letter] = q('.hl-letter') as HTMLElement[];
+    if (!sheet || !letter) { setPhase('open'); return; }
+    setPhase('opening');
+    // Where the sheet will be once it has slid up, and where the letter really is: the letter starts there, the size of the sheet.
+    const sr = sheet.getBoundingClientRect(), lr = letter.getBoundingClientRect();
+    const k = sr.width / lr.width;
+    const from = { x: sr.left - lr.left, y: sr.top - sr.height * 0.7 - lr.top, scale: k };
+    const lines = q('.hl-dear, .hl-line, .hl-sign');
+    const after = q('.hl-card-slot, .hl-after, .hl-reply');
+    const finish = () => {
+      // Keep visibility (the sealed class is removed on the next render) and the table's closer framing.
+      gsap.set([letter, ...lines, ...after], { clearProps: 'transform,opacity,clipPath' });
+      setPhase('open');
+    };
+    const t = gsap.timeline({ defaults: { ease: 'power2.out' }, onComplete: finish });
+    t.set(letter, { visibility: 'visible', autoAlpha: 0, transformOrigin: '0 0', ...from, clipPath: 'inset(0% 0% 67% 0%)' })
+      .set(lines, { opacity: 0 })
+      .set(after, { autoAlpha: 0, y: 18 })
+      // 1. seal cracks (0.4 s)
+      .to(q('.hl-seal'), { scale: 0.94, duration: 0.08, yoyo: true, repeat: 1, ease: 'power1.inOut' }, 0)
+      .to(q('.hl-crack'), { strokeDashoffset: 0, duration: 0.16, ease: 'power1.in' }, 0.04)
+      .to(q('.hl-seal-l'), { x: -26, y: 20, rotation: -28, autoAlpha: 0, duration: 0.26, ease: 'power2.in' }, 0.16)
+      .to(q('.hl-seal-r'), { x: 26, y: 24, rotation: 24, autoAlpha: 0, duration: 0.26, ease: 'power2.in' }, 0.16)
+      .to(q('.hl-tap'), { autoAlpha: 0, duration: 0.2 }, 0.1)
+      // 2. flap opens around its top edge (0.6 s); behind the sheet once it's edge-on
+      .to(q('.hl-env-flap'), { rotateX: 180, transformPerspective: 700, duration: 0.6 }, 0.4)
+      .set(q('.hl-env-flap'), { zIndex: 0 }, 0.62)
+      // 3. sheet slides up out of the envelope (0.7 s), envelope sinks and fades
+      .to(sheet, { yPercent: -70, duration: 0.7 }, 0.95)
+      .to(q('.hl-env-back, .hl-env-front, .hl-env-flap, .hl-env-to'), { y: 36, autoAlpha: 0, duration: 0.45, ease: 'power1.in' }, 1.4)
+      // 4. the letter takes the sheet's place, grows into position and unfolds (two folds, 0.6 s); the table comes closer
+      .to(letter, { autoAlpha: 1, duration: 0.12, ease: 'none' }, 1.62)
+      .to(sheet, { autoAlpha: 0, duration: 0.12, ease: 'none' }, 1.66)
+      .to(letter, { x: 0, y: 0, scale: 1, duration: 0.6, ease: 'power2.inOut' }, 1.66)
+      .to(letter, { clipPath: 'inset(0% 0% 34% 0%)', duration: 0.26, ease: 'power1.inOut' }, 1.72)
+      .to(letter, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.3, ease: 'power1.out' }, 1.98)
+      .fromTo(q('.hl-fold'), { opacity: 0.55 }, { opacity: 0, duration: 0.4, ease: 'power1.in' }, 1.95)
+      .to(q('.hl-scene'), { scale: 1.04, duration: 1.3, ease: 'power1.inOut' }, 1.6)
+      // 5. lines fade in, then the moments are set down on the table
+      .to(lines, { opacity: 1, duration: 0.3, stagger: Math.min(0.06, 0.7 / Math.max(1, lines.length)), ease: 'power1.out' }, 2.2)
+      .to(after, { autoAlpha: 1, y: 0, duration: 0.4, stagger: 0.04 }, 2.7);
+    tl.current = t;
+  }, [phase, reduce, startMusic]);
 
-  // The letter unfolds from the envelope, then the moments are set down on the table.
-  useLayoutEffect(() => {
-    if (phase !== 'open' || reduce || !root.current) return;
-    const q = gsap.utils.selector(root.current);
-    const ctx = gsap.context(() => {
-      gsap.from(q('.hl-letter'), { opacity: 0, rotateX: -72, scaleY: 0.35, y: -30, transformOrigin: '50% 0%', duration: 0.95, ease: 'power3.out' });
-      gsap.from(q('.hl-card'), { opacity: 0, y: 40, rotation: '+=10', duration: 0.6, ease: 'back.out(1.4)', stagger: 0.07, delay: 0.55 });
-      gsap.from(q('.hl-after'), { opacity: 0, y: 16, duration: 0.5, delay: 0.9, stagger: 0.1 });
-    }, root);
-    return () => ctx.revert();
-  }, [phase, reduce]);
+  const skip = () => tl.current?.progress(1);
 
   const n = view.moments.length;
   // Heirloom: day turns to night as moments are opened.
@@ -104,14 +146,16 @@ export function Letter({ view, mode, onReply, storageKey, compact }: Props) {
     } });
   };
 
-  const cls = `hl hl-${view.light} hl-tb-${view.table} hl-t-${view.slug}${compact ? ' hl-compact' : ''}${ready ? ' is-ready' : ''}${candle ? ' hl-lit' : ''}`;
+  const cls = `hl hl-${view.light} hl-tb-${view.table} hl-t-letter${compact ? ' hl-compact' : ''}${ready ? ' is-ready' : ''}${candle ? ' hl-lit' : ''}${phase !== 'open' ? ' hl-sealed' : ''}${reduce ? ' hl-reduce' : ''}`;
   return (
     <div ref={root} className={cls} lang={view.lang} style={{ ['--paper' as string]: PAPER_HEX[view.paper], ['--night' as string]: night }}>
-      <div className="hl-table" style={{ backgroundImage: `url(${table})` }} aria-hidden="true" />
-      <div className="hl-light" aria-hidden="true" />
-      {view.features.day_night && <div className="hl-night" aria-hidden="true" />}
-      <Bouquet images={main} extra={extra} className="hl-bq hl-bq-a" seed={1} />
-      <Bouquet images={main} extra={extra} className="hl-bq hl-bq-b" seed={2} />
+      <div className="hl-scene" aria-hidden="true">
+        <div className="hl-table" style={{ backgroundImage: `url(${table})` }} />
+        <div className="hl-light" />
+        {view.features.day_night && <div className="hl-night" />}
+        <Bouquet images={main} extra={extra} className="hl-bq hl-bq-a" seed={1} />
+        <Bouquet images={main} extra={extra} className="hl-bq hl-bq-b" seed={2} />
+      </div>
       {candle && <Candle />}
       {view.features.petals && !reduce && phase !== 'sealed' && <Petals colors={PETAL_COLORS[view.flower]} />}
       {view.features.butterflies && !reduce && ready && <Butterflies />}
@@ -119,25 +163,36 @@ export function Letter({ view, mode, onReply, storageKey, compact }: Props) {
       {!ready && <p className="hl-loading" role="status">{T.loading}</p>}
 
       <div className="hl-stage">
-        {phase !== 'open' ? (
-          <Envelope view={view} T={T} busy={phase === 'opening'} onOpen={open} />
-        ) : (
-          <>
-            <article className="hl-letter" aria-label={view.recipient}>
+        {phase !== 'open' && (
+          <div className="hl-env-layer">
+            <Envelope view={view} T={T} busy={phase === 'opening'} onOpen={open} />
+            {phase === 'opening' && <button type="button" className="hl-skip" onClick={skip}>{T.skip}</button>}
+          </div>
+        )}
+        <>
+            <article className="hl-letter" aria-label={view.recipient} aria-hidden={phase !== 'open' ? true : undefined}>
               <Corners />
+              <span className="hl-fold hl-fold-1" aria-hidden="true" /><span className="hl-fold hl-fold-2" aria-hidden="true" />
               <p className="hl-dear">{view.recipient}{view.recipient ? ',' : ''}</p>
               <div className="hl-body">
                 {view.body.trim().split(/\n\s*\n/).map((p, i) => (
-                  <p key={i}>{p.split('\n').map((l, k, a) => (<span key={k}>{l}{k < a.length - 1 && <br />}</span>))}</p>
+                  <p key={i}>{p.split('\n').map((l, k, a) => (<span key={k} className="hl-line">{l}{k < a.length - 1 && <br />}</span>))}</p>
                 ))}
               </div>
               <p className="hl-sign">{view.signature}</p>
+              {view.music?.kind === 'track' && <p className="hl-credit">{T.music}: {view.music.credit}</p>}
             </article>
 
             <div className="hl-after hl-tools">
+              {view.music?.kind === 'track' && <button type="button" className="hl-pill" aria-pressed={playing} onClick={toggleMusic}>{playing ? `♪ ${T.musicOff}` : `♪ ${T.musicOn}`}</button>}
               <ReadAloud view={view} />
               {view.voiceUrl && <Voice src={view.voiceUrl} T={T} />}
             </div>
+            {view.music?.kind === 'embed' && (
+              <div className="hl-after hl-embed">
+                <iframe title={T.song} src={view.music.src} loading="lazy" allow="encrypted-media; picture-in-picture" referrerPolicy="no-referrer" height={view.music.service === 'spotify' ? 80 : 200} />
+              </div>
+            )}
 
             {n > 0 && (
               <section className="hl-moments" aria-label={T.moments}>
@@ -175,8 +230,7 @@ export function Letter({ view, mode, onReply, storageKey, compact }: Props) {
             )}
 
             {view.features.reply && <Reply T={T} mode={mode} replied={view.replied} onReply={onReply} />}
-          </>
-        )}
+        </>
       </div>
 
       {active && view.moments[active.i] && <MomentSheet m={view.moments[active.i]} T={T} lang={view.lang} from={active.from} rot={active.rot} onClose={() => setActive(null)} />}

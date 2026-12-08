@@ -1,4 +1,6 @@
-import { db, listTemplates, signedUrls } from '@/lib/server';
+import { db, signedUrls } from '@/lib/server';
+import { ensureShortId, listProducts, shortUrl } from '@/lib/keepsake';
+import { currentOffer } from '@/lib/shop';
 import { draftFromRequest } from '@/lib/draft-api';
 import { sanitizeContent } from '@/lib/content';
 import { fail, logError, ok } from '@/lib/http';
@@ -12,19 +14,21 @@ export async function GET(req: Request, { params }: P) {
   const { id } = await params;
   const d = await draftFromRequest(req, id);
   if (!d) return fail('not_found', 404);
-  const [templates, urls, orders] = await Promise.all([
-    listTemplates(),
+  const [products, offer, short, urls, orders] = await Promise.all([
+    listProducts(), currentOffer(), ensureShortId(id),
     signedUrls([...d.content.moments.map(m => m.photo?.path ?? ''), d.voice_path ?? ''], 3600),
     db().from('orders').select('code, status').eq('draft_id', id).order('created_at', { ascending: false }).limit(1)
   ]);
   const order = orders.data?.[0] ?? null;
   return ok({
     draft: { id: d.id, template_id: d.template_id, content: d.content, hasPassword: !!d.password_hash, unlockAt: d.unlock_at, voicePath: d.voice_path, updatedAt: d.updated_at },
-    templates, urls, order: order && OPEN.includes(order.status) ? order : order?.status === 'paid' ? order : null
+    // Everything the editor needs in one request: keepsake shapes, this letter's permanent QR link, prices for sale.
+    products, qrUrl: shortUrl(short), offer: { keepsakePrice: offer.keepsakePrice, digitalPrice: offer.digitalPrice, deliveryPrice: offer.deliveryPrice, readyOn: offer.readyOn, banner: offer.banner },
+    urls, order: order && OPEN.includes(order.status) ? order : order?.status === 'paid' ? order : null
   });
 }
 
-/** Autosave. Content is cleaned server-side; template limits are applied when the letter is shown. */
+/** Autosave. Content is cleaned server-side; limits are applied again when the letter is shown. */
 export async function PUT(req: Request, { params }: P) {
   const { id } = await params;
   const d = await draftFromRequest(req, id);
