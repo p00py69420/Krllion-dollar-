@@ -11,7 +11,9 @@
     "assets": "node scripts/build-assets.mjs",
     "story:new": "node scripts/story-new.mjs",
     "story:photos": "node scripts/story-photos.mjs",
-    "story:samples": "node scripts/story-sample-art.mjs"
+    "story:samples": "node scripts/story-sample-art.mjs",
+    "lint": "eslint .",
+    "test:e2e": "node tests/e2e.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.6.0",
@@ -43,6 +45,8 @@
     "@types/three": "^0.178.0",
     "sharp": "^0.34.4",
     "tailwindcss": "^4.1.0",
-    "typescript": "^5.7.0"
+    "typescript": "^5.7.0",
+    "eslint": "^9.39.1",
+    "eslint-config-next": "16.5.0"
   }
 }
