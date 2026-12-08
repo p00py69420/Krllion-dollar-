@@ -34,8 +34,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   let keepsake = null;
   if (kind === 'keepsake') {
     const k = await checkKeepsake(content.keepsake, p.data.delivery, s.deliveryPrice);
-    if ('error' in k) return fail(k.error);
-    keepsake = { ...k, ...(await nextSlot(s)) };
+    if (!k.stored) return fail(k.error ?? 'keepsake_product');
+    keepsake = { stored: k.stored, deliveryMnt: k.deliveryMnt, ...(await nextSlot(s)) };
   }
   const r = await createOrder({ draftId: id, templateId: d.template_id, name, phone, email: email || null, priceMnt: price, keepsake });
   if ('error' in r) return r.error === 'open' ? fail('open', 409, { code: r.code }) : r.error === 'phone_busy' ? fail('phone_busy', 429) : fail('server', 500);
